@@ -118,6 +118,9 @@ export const caseStudyStyles = stylex.create({
     fontSize: "0.75rem",
   },
   links: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "0.5rem 1.5rem",
     marginTop: "0.75rem",
   },
   importantLink: {

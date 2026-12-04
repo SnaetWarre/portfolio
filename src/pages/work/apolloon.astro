@@ -3,40 +3,50 @@ import CaseStudyLayout from "../../layouts/CaseStudyLayout.astro";
 import CaseSection from "../../components/CaseSection.astro";
 import * as stylex from "@stylexjs/stylex";
 import { caseStudyStyles } from "../../styles/caseStudyStyles";
+import { portfolioStyles } from "../../styles/portfolioStyles";
 ---
 
 <CaseStudyLayout
   title="Apolloon Race Operations | Warre Snaet"
-  description="How Apolloon runs a 24-hour relay without the cloud: three Electron laptops that each hold the full SQLite database and agree on every change by majority vote."
-  kicker="Paid client project, 2025–2026"
+  description="The lap counting system for Apolloon's team in the 24-hour relay in Leuven: a Rust app on three laptops that each hold the whole race in SQLite and agree on every lap by majority vote. The code is on GitHub."
+  kicker="Paid client project, 2025–2026, code on GitHub"
   heading="Apolloon race operations"
-  lead="I built the software for a 24-hour relay race. It runs on three laptops on the event's wired network, with no cloud service. Each laptop keeps the whole race in SQLite, and the three agree on every change by majority vote, so a laptop can die without losing a confirmed lap."
+  lead="I built the lap counting system for Apolloon's team in the 24-hour relay in Leuven. It runs on three laptops on the event's wired network, with no cloud service. Each laptop keeps the whole race in SQLite, and the three agree on every change by majority vote, so a laptop can die without losing a confirmed lap. It started as an Electron app. After the 2026 race I rewrote it in Rust."
   meta={[
-    { label: "Role", value: "Sole developer, built it end to end" },
-    { label: "Stack", value: "React, TypeScript, Express, tRPC, SQLite, Electron" },
-    { label: "Runtime", value: "Three Electron laptops, wired LAN, browser screens" },
+    { label: "Role", value: "Sole developer, since October 2025" },
+    { label: "Stack", value: "Rust, Rune, Axum, SQLite, WebAssembly" },
+    { label: "Code", value: "SnaetWarre/Apolloon24Hr", href: "https://github.com/SnaetWarre/Apolloon24Hr" },
   ]}
 >
-  <CaseSection label="Purpose" title="Running a race without the cloud">
-    <p {...stylex.attrs(caseStudyStyles.paragraph)}>For 24 hours, the software registers runners, runs the queue and the warm-up, records laps, fixes mistakes, shows the live race on TVs, and exports results to Excel and CSV. The timer records a lap by typing the runner's number or pressing Space. The people at the tables aren't technical, so a failing laptop must never need a decision from them, and no two laptops may ever disagree about the queue or the laps.</p>
+  <CaseSection label="Purpose" title="Counting 24 hours of laps">
+    <p {...stylex.attrs(caseStudyStyles.paragraph)}>Runners take turns on a 520 m track for 24 hours. The software registers them, runs the queue and the warm-up, records each lap when the timer presses Space, fixes mistakes, shows the live race on TVs, and exports the results to Excel. At the 2026 race the team set out to run 1111 laps, half as a joke. They ran 1115, almost 580 km.</p>
     <ul {...stylex.attrs(caseStudyStyles.list, caseStudyStyles.factsList)}>
       <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Three laptops</strong>Timing, the queue desk, and the warm-up post. Each one holds the full database, and changes can be made from any of their screens.</li>
-      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Browser screens</strong>TVs and extra laptops open a laptop's address in a browser and store nothing. When their laptop dies, they reopen the same page on another laptop within 2.5 to 8 seconds.</li>
-      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Live updates</strong>Screens get every change through a tRPC subscription over WebSocket.</li>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Browser screens</strong>TVs and extra laptops open a laptop's address in a browser. They store nothing, and when their laptop dies they reopen the same page on another one.</li>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>After the race</strong>Every runner who ran a lap gets four story images of their own race by email, made from a backup of the race.</li>
     </ul>
   </CaseSection>
 
-  <CaseSection label="Runtime" title="A desktop app with its own backend">
+  <CaseSection label="Rewrite" title="From Electron to Rust">
+    <p {...stylex.attrs(caseStudyStyles.paragraph)}>Versions 1 to 5 were React and TypeScript in Electron, with an Express and tRPC server. In November 2026 I ported the whole app to Rust in one pull request of 505 files. The screens are written once in Rune, the Rust UI framework from Anomaly, the company behind OpenCode. The same code runs in the desktop window and compiles to WebAssembly for the browser screens, which draw with WebGPU, WebGL2 or the CPU, whichever the browser has. The server is Axum on SQLite.</p>
+    <ul {...stylex.attrs(caseStudyStyles.list)}>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Old data still opens</strong>The Rust server reads databases from the Electron versions. It checks a copy before it migrates and keeps every runner, queue position and lap.</li>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Checked screen by screen</strong>A written checklist compared every screen with the Electron app, in light and dark, at 1366×768 and 1920×1080. The Excel export matches the old six sheets cell by cell, formulas included.</li>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Window and server apart</strong>The desktop app runs the server as its own process and restarts it if it crashes. A frozen window reopens on the same screen while the server keeps timing.</li>
+    </ul>
+  </CaseSection>
+
+  <CaseSection label="Runtime" title="A desktop app with its own server">
     <div {...stylex.attrs(caseStudyStyles.architecture)}>
       <div {...stylex.attrs(caseStudyStyles.flowRow)}>
-        <div {...stylex.attrs(caseStudyStyles.flowNode)}><small {...stylex.attrs(caseStudyStyles.metadataLabel, caseStudyStyles.flowNodeContent)}>LAN clients</small><strong {...stylex.attrs(caseStudyStyles.flowNodeContent)}>Operator and TV browsers</strong><span {...stylex.attrs(caseStudyStyles.flowNodeDescription)}>Show the live race and move to another laptop when theirs stops answering</span></div>
-        <div {...stylex.attrs(caseStudyStyles.flowNode)}><small {...stylex.attrs(caseStudyStyles.metadataLabel, caseStudyStyles.flowNodeContent)}>Laptop runtime</small><strong {...stylex.attrs(caseStudyStyles.flowNodeContent)}>Electron + local Node process</strong><span {...stylex.attrs(caseStudyStyles.flowNodeDescription)}>Bundles the React UI, the Express and tRPC API, and the static files</span></div>
+        <div {...stylex.attrs(caseStudyStyles.flowNode)}><small {...stylex.attrs(caseStudyStyles.metadataLabel, caseStudyStyles.flowNodeContent)}>LAN clients</small><strong {...stylex.attrs(caseStudyStyles.flowNodeContent)}>Operator and TV browsers</strong><span {...stylex.attrs(caseStudyStyles.flowNodeDescription)}>Run the same screens as WebAssembly and move to another laptop when theirs stops answering</span></div>
+        <div {...stylex.attrs(caseStudyStyles.flowNode)}><small {...stylex.attrs(caseStudyStyles.metadataLabel, caseStudyStyles.flowNodeContent)}>Laptop runtime</small><strong {...stylex.attrs(caseStudyStyles.flowNodeContent)}>Rune window + Rust server</strong><span {...stylex.attrs(caseStudyStyles.flowNodeDescription)}>The window watches a local Axum server, which also serves the browser screens</span></div>
         <div {...stylex.attrs(caseStudyStyles.flowNode)}><small {...stylex.attrs(caseStudyStyles.metadataLabel, caseStudyStyles.flowNodeContent)}>Laptop storage</small><strong {...stylex.attrs(caseStudyStyles.flowNodeContent)}>SQLite and a replication log</strong><span {...stylex.attrs(caseStudyStyles.flowNodeDescription)}>Every laptop holds the full race, and only the current leader writes new changes</span></div>
       </div>
-      <p {...stylex.attrs(caseStudyStyles.flowArrow)}>↓ UDP broadcast discovery + Raft over WebSocket ↓</p>
+      <p {...stylex.attrs(caseStudyStyles.flowArrow)}>↓ UDP broadcast discovery + Raft over signed HTTP ↓</p>
       <div {...stylex.attrs(caseStudyStyles.flowRow)}>
         <div {...stylex.attrs(caseStudyStyles.flowNode)}><small {...stylex.attrs(caseStudyStyles.metadataLabel, caseStudyStyles.flowNodeContent)}>Find</small><strong {...stylex.attrs(caseStudyStyles.flowNodeContent)}>Announcements every 2 seconds</strong><span {...stylex.attrs(caseStudyStyles.flowNodeDescription)}>Laptops find each other again when an address changes, and a laptop on its own lists the groups it can join</span></div>
-        <div {...stylex.attrs(caseStudyStyles.flowNode)}><small {...stylex.attrs(caseStudyStyles.metadataLabel, caseStudyStyles.flowNodeContent)}>Link</small><strong {...stylex.attrs(caseStudyStyles.flowNodeContent)}>Automatic linking</strong><span {...stylex.attrs(caseStudyStyles.flowNodeDescription)}>An empty laptop joins the group that holds runners within about five seconds. Linking two groups that both hold runners takes a button press</span></div>
+        <div {...stylex.attrs(caseStudyStyles.flowNode)}><small {...stylex.attrs(caseStudyStyles.metadataLabel, caseStudyStyles.flowNodeContent)}>Link</small><strong {...stylex.attrs(caseStudyStyles.flowNodeContent)}>Automatic linking</strong><span {...stylex.attrs(caseStudyStyles.flowNodeDescription)}>An empty laptop joins the group that holds runners within about five seconds. Before the race, registrations merge without duplicates</span></div>
         <div {...stylex.attrs(caseStudyStyles.flowNode)}><small {...stylex.attrs(caseStudyStyles.metadataLabel, caseStudyStyles.flowNodeContent)}>Agree</small><strong {...stylex.attrs(caseStudyStyles.flowNodeContent)}>One leader, majority vote</strong><span {...stylex.attrs(caseStudyStyles.flowNodeDescription)}>The leader puts every change in order and confirms it once two of the three laptops store it</span></div>
       </div>
     </div>
@@ -49,30 +59,43 @@ import { caseStudyStyles } from "../../styles/caseStudyStyles";
       <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>No lost laps</strong>Only a laptop that holds every confirmed change can win an election, so a takeover never loses confirmed data.</li>
       <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>No two leaders</strong>A leader that can't reach a majority for 1.5 seconds steps down. A laptop behind a broken cable stops saving instead of recording laps the others never see.</li>
       <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Catching up</strong>A laptop that comes back catches up from the leader. If it holds changes the group never confirmed, it backs up its database first and then installs a full copy from the leader.</li>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Signed requests</strong>Laptops sign every request to each other with HMAC-SHA256 and a key the group hands out on joining, and refuse anything unsigned.</li>
     </ul>
   </CaseSection>
 
   <CaseSection label="Failover" title="Automatic, by majority vote">
-    <p {...stylex.attrs(caseStudyStyles.paragraph)}>The leader sends a heartbeat every 150 ms. When a laptop hears nothing for 1.5 to 3 seconds, it checks whether an election could succeed and then asks the others for their votes. With two of the three laptops up, everything keeps working. With one left, nothing is saved until a second one is back, unless someone confirms that the others are gone for good. That's why the design needs three laptops: with two, losing either one stops saving.</p>
+    <p {...stylex.attrs(caseStudyStyles.paragraph)}>The leader sends a heartbeat every 150 ms. When a laptop hears nothing for 1.5 to 3 seconds, it checks whether an election could succeed and then asks the others for their votes. With two of the three laptops up, everything keeps working. With one left, nothing is saved until a second one is back. That's why the design needs three laptops: with two, losing either one stops saving.</p>
     <ul {...stylex.attrs(caseStudyStyles.list, caseStudyStyles.factsList)}>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Timing never waits</strong>When the Timing laptop loses the others, it goes on alone after 15 seconds, or at once on the next press. When they come back, they take its laps.</li>
       <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Shared clock</strong>The laptops have no internet time, so each one measures its offset to the leader's clock every two seconds.</li>
-      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Replication is not backup</strong>Every laptop takes a SQLite backup every five minutes and checks it with <code>quick_check</code> and <code>foreign_key_check</code>. It keeps the last 48 scheduled backups, and a restore covers the whole group.</li>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Replication is not backup</strong>Every laptop takes a SQLite backup every five minutes and checks it with <code>quick_check</code> and <code>foreign_key_check</code>. It keeps the last 48 plus one per hour for 30 hours, and a restore covers the whole group.</li>
       <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Version checks</strong>Laptops only link when their app version and database schema match.</li>
-      <li {...stylex.attrs(caseStudyStyles.listItem)}><strong {...stylex.attrs(caseStudyStyles.emphasizedFact)}>Cross-platform builds</strong>The same self-contained Electron app is packaged for Linux, Windows, and macOS.</li>
     </ul>
+  </CaseSection>
+
+  <CaseSection label="Speed" title="Measured before and after">
+    <p {...stylex.attrs(caseStudyStyles.paragraph)}>The desktop app shows the race screen about 80 ms after launch on Linux and about 340 ms on Windows, down from about 260 and 550 ms. Each speed-up came with timed runs of the old and new build, taken in turns, and the numbers are in its pull request. A confirmed lap shows on Timing right away, and a screen where nothing changes does almost no work, so the TV outside uses less power.</p>
+  </CaseSection>
+
+  <CaseSection label="Upstream" title="Fixes that went into Rune">
+    <p {...stylex.attrs(caseStudyStyles.paragraph)}>Apolloon needed a few things Rune didn't do yet, so for a while it built Rune with its own patch. I reported each problem upstream, 12 issues in all: text turned a quarter turn in the browser's CPU renderer, keyboard input that waited for the next frame, partial redraws that only worked on Windows, and more. All 12 are closed, and Apolloon now builds on plain upstream Rune.</p>
   </CaseSection>
 
   <CaseSection label="Testing" title="Tested on the real laptops">
-    <p {...stylex.attrs(caseStudyStyles.paragraph)}>The repository has about 45 test files, including end-to-end tests of a linked group and a simulation of the Raft algorithm. A failover benchmark measures how long screens take to move to another laptop. A rehearsal script runs on the actual event laptops: it kills the app, cuts cables with firewall rules, and freezes laptops.</p>
+    <p {...stylex.attrs(caseStudyStyles.paragraph)}>The Rust code has 286 tests. Some start three or four Rust servers in one process, each with its own SQLite file, and check linking, leader loss, a cut-off leader, restarts and catching up. Browser tests run the screens in headless Chromium with WebGPU turned off. For every release, CI builds and tests the Windows installer, the macOS disk image and the Linux archive. Before the event, a rehearsal on the real laptops pulls power and network cables while a practice race runs.</p>
   </CaseSection>
 
   <CaseSection label="Ownership" title="What I built">
-    <p {...stylex.attrs(caseStudyStyles.paragraph)}>This is paid client work, so the code isn't public. I wrote all of it, from October 2025 on:</p>
+    <p {...stylex.attrs(caseStudyStyles.paragraph)}>Apolloon paid for the work, and the code is now public on GitHub. I'm the only developer: 351 merged pull requests since October 2025, and about 52,000 lines of Rust today.</p>
     <ul {...stylex.attrs(caseStudyStyles.list)}>
-      <li {...stylex.attrs(caseStudyStyles.listItem)}>The Electron runtime, the typed API between browser and server, and the SQLite data model.</li>
-      <li {...stylex.attrs(caseStudyStyles.listItem)}>The Raft group: elections, replication, catching up, automatic linking, discovery on the LAN, and browsers that move between laptops.</li>
-      <li {...stylex.attrs(caseStudyStyles.listItem)}>The operator screens for registration, the queue and warm-up, timing, lap corrections, the live race, and exports.</li>
-      <li {...stylex.attrs(caseStudyStyles.listItem)}>The tests, the Raft simulation, the failover benchmark, and the hardware rehearsal.</li>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}>The Rust server, the SQLite data model, and the migrations from the Electron versions.</li>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}>The Raft group: elections, replication, catching up, signed requests, automatic linking, discovery on the LAN, and browsers that move between laptops.</li>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}>Every screen in Rune: registration, the queue and warm-up, timing, lap corrections, analysis, the live race on TVs, and exports.</li>
+      <li {...stylex.attrs(caseStudyStyles.listItem)}>Packaging and in-app updates for Windows, macOS and Linux, plus the tests, the benchmarks and the hardware rehearsal.</li>
     </ul>
+    <div {...stylex.attrs(caseStudyStyles.links)}>
+      <a {...stylex.attrs(portfolioStyles.link, caseStudyStyles.importantLink)} href="https://github.com/SnaetWarre/Apolloon24Hr">View the code on GitHub ↗</a>
+      <a {...stylex.attrs(portfolioStyles.link, caseStudyStyles.importantLink)} href="https://github.com/SnaetWarre/apolloon-releases/releases">Download a release ↗</a>
+    </div>
   </CaseSection>
 </CaseStudyLayout>
