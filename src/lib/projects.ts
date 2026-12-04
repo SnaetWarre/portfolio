@@ -40,6 +40,18 @@ export const selectedWork: Project[] = [
 
 export const writing: Project[] = [
   {
+    title: "Raft on three laptops at a 24-hour relay race",
+    context: "blog post",
+    href: `${basePath}blog/raft-24-hour-race.html`,
+    description: "How three laptops with no internet agreed on all 1,115 laps of a 24-hour race. It covers the two designs I threw away, a bug I found at 1 a.m. during the live race, and three more Raft bugs I found after the Rust rewrite.",
+  },
+  {
+    title: "Porting OpenCV's ECC to the GPU",
+    context: "blog post",
+    href: `${basePath}blog/ecc-on-the-gpu.html`,
+    description: "How I made a step in a medical imaging pipeline 14.9 times faster without changing its answers. OpenCV gives a different answer when the input changes by one bit, so I used that as the bar for the GPU version.",
+  },
+  {
     title: "How I built a 26 MB offline AI with Rust and Burn",
     context: "blog post",
     href: `${basePath}blog/blog.html`,

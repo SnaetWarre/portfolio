@@ -1,0 +1,362 @@
+---
+import { basePath } from "../../lib/paths";
+import ThemeSetup from "../../components/ThemeSetup.astro";
+import TopLine from "../../components/TopLine.astro";
+import ExternalLinks from "../../components/ExternalLinks.astro";
+import StructuredData from "../../components/StructuredData.astro";
+import PageEnd from "../../components/PageEnd.astro";
+import { absoluteUrl, breadcrumbs, gitDates, person, personId, website, websiteId } from "../../lib/site";
+import SiteIcons from "../../components/SiteIcons.astro";
+import FontPreload from "../../components/FontPreload.astro";
+import SocialMetadata from "../../components/SocialMetadata.astro";
+import * as stylex from "@stylexjs/stylex";
+import StyleXDevStyles from "../../components/StyleXDevStyles.astro";
+import { blogStyles } from "../../styles/blogStyles";
+import { portfolioStyles } from "../../styles/portfolioStyles";
+import "../../styles/reset.css";
+
+const headline = "Raft on three laptops at a 24-hour relay race";
+const title = `${headline} | Warre Snaet`;
+const description = "How three laptops on a local network with no internet agreed on all 1,115 laps of a 24-hour relay race: two designs I threw away, a split-brain bug found at 1 a.m. during the live race, and three more Raft bugs after a Rust rewrite.";
+const canonical = absoluteUrl("blog/raft-24-hour-race.html");
+const repository = "https://github.com/SnaetWarre/Apolloon24Hr";
+// Mirrors the article's main headings, in reading order, for the contents list.
+const sections = [
+    { id: "constraints", title: "The constraints" },
+    { id: "local-first", title: "Attempt 1: local-first with sync" },
+    { id: "primary-standbys", title: "Attempt 2: one primary, two standbys" },
+    { id: "raft", title: "Attempt 3: Raft" },
+    { id: "time", title: "Solving time without NTP" },
+    { id: "testing", title: "Hunting bugs before 3 a.m." },
+    { id: "race-night-bug", title: "The 1 a.m. bug during the live race" },
+    { id: "corrections", title: "Designing for how humans actually fix mistakes" },
+    { id: "rust-rewrite", title: "The Rust rewrite and three more Raft bugs" },
+    { id: "lessons", title: "What I'd tell myself in July" },
+];
+const dates = gitDates("src/pages/blog/raft-24-hour-race.astro");
+const structuredData = [
+    {
+        "@type": "TechArticle",
+        "@id": `${canonical}#article`,
+        url: canonical,
+        mainEntityOfPage: canonical,
+        headline,
+        description,
+        image: absoluteUrl("social/apolloon.png"),
+        inLanguage: "en",
+        genre: "Distributed systems",
+        keywords: "Raft, consensus, distributed systems, SQLite, Rust, failover, deterministic simulation",
+        author: { "@id": personId },
+        publisher: { "@id": personId },
+        isPartOf: { "@id": websiteId },
+        datePublished: "2026-12-04",
+        dateModified: dates?.modified ?? "2026-12-04",
+    },
+    breadcrumbs([
+        { name: "Warre Snaet", path: "" },
+        { name: headline, path: "blog/raft-24-hour-race.html" },
+    ]),
+    person,
+    website,
+];
+
+const p = stylex.attrs(blogStyles.articleParagraph);
+const h2 = stylex.attrs(blogStyles.articleSectionHeading);
+const list = stylex.attrs(blogStyles.articleList);
+const item = stylex.attrs(blogStyles.articleListItem);
+const code = stylex.attrs(blogStyles.monospace, blogStyles.inlineCode);
+const link = stylex.attrs(portfolioStyles.link, blogStyles.articleLink);
+const statItem = stylex.attrs(blogStyles.statisticItem);
+const statNumber = stylex.attrs(blogStyles.statisticNumber);
+const statLabel = stylex.attrs(blogStyles.statisticLabel);
+---
+
+<!doctype html>
+<html transition:animate="none" lang="en" {...stylex.attrs(portfolioStyles.document, blogStyles.document)}>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <FontPreload />
+        <SiteIcons />
+        <ThemeSetup />
+        <title>{title}</title>
+
+        <meta name="keywords" content="Raft, consensus, distributed systems, SQLite, Rust, failover, split brain, deterministic simulation, relay race timing" />
+        <meta name="author" content="Warre Snaet" />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+        <SocialMetadata
+            {title}
+            {description}
+            {canonical}
+            type="article"
+            imagePath="social/apolloon.png"
+            imageAlt="Raft on three laptops at a 24-hour relay race, an engineering article by Warre Snaet"
+        />
+
+        <StructuredData graph={structuredData} />
+
+        <StyleXDevStyles />
+    </head>
+    <body {...stylex.attrs(portfolioStyles.body)}>
+        <a {...stylex.attrs(portfolioStyles.link, portfolioStyles.skipLink, blogStyles.skipLink)} href="#article">Skip to article</a>
+
+        <div {...stylex.attrs(portfolioStyles.page)}>
+        <TopLine trail={[{ label: "writing", href: `${basePath}#writing` }, { label: "raft at a relay race" }]} />
+
+        <main {...stylex.attrs(portfolioStyles.column)} id="article" tabindex="-1">
+            <article>
+                <header {...stylex.attrs(blogStyles.blogHeader)}>
+                    <h1 {...stylex.attrs(blogStyles.title)}>{headline}</h1>
+                    <p {...stylex.attrs(blogStyles.metadata)}>
+                        <span>Dec 4, 2026</span>
+                        <span>Raft, distributed systems, SQLite, Rust</span>
+                    </p>
+                </header>
+
+                <div {...stylex.attrs(blogStyles.articleContent)}>
+                    <div {...stylex.attrs(blogStyles.statisticGrid)}>
+                        <div {...statItem}><span {...statNumber}>1,115</span><span {...statLabel}>Laps in 24 hours</span></div>
+                        <div {...statItem}><span {...statNumber}>3</span><span {...statLabel}>Laptops, no internet</span></div>
+                        <div {...statItem}><span {...statNumber}>2 of 3</span><span {...statLabel}>Laptops to confirm a change</span></div>
+                        <div {...statItem}><span {...statNumber}>150 ms</span><span {...statLabel}>Heartbeat</span></div>
+                    </div>
+
+                    <p {...p}>
+                        In October 2026, Apolloon's team ran 1,115 laps over 24 hours at the relay race in Leuven.
+                        Every single lap was recorded by someone hitting the space bar on one of three laptops
+                        connected over a local wired network with no internet access. If a laptop died at 3 a.m.,
+                        the race could not pause, and not a single lap could be lost.
+                    </p>
+                    <p {...p}>
+                        This is the story of how those three laptops agreed on every lap: the two distributed designs
+                        I threw away before landing on Raft, the split-brain bug I caught at 1 a.m. while the race was
+                        live, and three more Raft bugs that surfaced after rewriting the whole system in Rust.
+                    </p>
+                    <p {...p}>
+                        All of the code, tests, and deterministic simulations are open source at{" "}
+                        <a {...link} href={repository} target="_blank">SnaetWarre/Apolloon24Hr</a>.
+                    </p>
+
+                    <nav {...stylex.attrs(blogStyles.contents)} aria-labelledby="contents-title">
+                        <h2 {...stylex.attrs(blogStyles.contentsHeading)} id="contents-title">Contents</h2>
+                        <ol {...stylex.attrs(blogStyles.contentsList)} role="list">
+                            {sections.map((section) => (
+                                <li><a {...stylex.attrs(portfolioStyles.link, blogStyles.contentsLink)} href={`#${section.id}`}>{section.title}</a></li>
+                            ))}
+                        </ol>
+                    </nav>
+
+                    <h2 {...h2} id="constraints">The constraints</h2>
+                    <p {...p}>
+                        Runners take turns on a 520-meter track, one at a time, with each lap taking roughly 70 to 85
+                        seconds. At every handoff, the volunteer at the timing table presses Space to end one runner's
+                        lap and start the next.
+                    </p>
+                    <p {...p}>
+                        Three stations run the event: the timing table, the queue desk that picks who runs next, and
+                        the warm-up post. Each station gets a laptop, operated by non-technical volunteers who
+                        definitely do not want to debug distributed systems in the middle of the night. That gave me
+                        three hard requirements before writing a line of code:
+                    </p>
+                    <ol {...list}>
+                        <li {...item}><strong>Zero manual failover.</strong> Nobody should ever have to promote a backup laptop by hand.</li>
+                        <li {...item}><strong>Zero lost confirmations.</strong> If a lap or queue change was confirmed on screen, a dead laptop cannot erase it.</li>
+                        <li {...item}><strong>One shared truth.</strong> No two laptops may ever disagree on the runner queue or lap log.</li>
+                    </ol>
+                    <p {...p}>
+                        The entire network is one MikroTik router with three free ports. No internet means no cloud
+                        database and no NTP time server.
+                    </p>
+
+                    <h2 {...h2} id="local-first">Attempt 1: local-first with sync</h2>
+                    <p {...p}>
+                        The first multi-laptop version, built in July 2026, was local-first. Every laptop wrote to its
+                        own SQLite database, ordered events with hybrid logical clocks (HLCs), and synced state with
+                        its peers.
+                    </p>
+                    <p {...p}>
+                        The complexity exploded immediately. When I ripped it out, a single commit deleted clock
+                        ordering, log rebuilds, conflict resolution, a deferred queue for unapplyable mutations,
+                        pairing codes, and a version compatibility matrix.
+                    </p>
+                    <p {...p}>
+                        More importantly, a relay race is fundamentally unmergeable. If two stations move different
+                        runners to the front of the queue at the same time, one of them is wrong, and no merge
+                        heuristic knows which. Laps are even worse: a lap duration is the interval between two
+                        consecutive keypresses, so reordering one press corrupts two laps at once.
+                    </p>
+
+                    <h2 {...h2} id="primary-standbys">Attempt 2: one primary, two standbys</h2>
+                    <p {...p}>
+                        In September, I switched to a single writer. One primary laptop accepted every mutation and
+                        wrote the executed SQL into a replication log inside the same SQLite transaction. The two
+                        standbys pulled that log and replayed it. Conflicts disappeared because only one laptop
+                        decided the order.
+                    </p>
+                    <p {...p}>
+                        It failed rules 1 and 2. If the primary died, someone had to open an admin panel and manually
+                        promote a standby. Worse, any lap the primary confirmed before the standbys copied the log
+                        vanished with the dead machine.
+                    </p>
+
+                    <h2 {...h2} id="raft">Attempt 3: Raft</h2>
+                    <p {...p}>
+                        Raft keeps the single writer and replicated log from Attempt 2, and solves failover by letting
+                        the three laptops elect the writer themselves via majority vote.
+                    </p>
+                    <ul {...list}>
+                        <li {...item}><strong>Heartbeats and elections.</strong> One laptop leads each term and sends heartbeats every 150 ms.</li>
+                        <li {...item}><strong>Pre-vote before elections.</strong> If a follower hears nothing for 1.5 to 3 seconds, it runs a pre-vote to check whether an election can actually succeed before incrementing its term. That stops a laptop returning from a brief cable unplug from disrupting a healthy cluster.</li>
+                        <li {...item}><strong>Log completeness.</strong> A laptop only votes for a candidate whose log is at least as up to date as its own, guaranteeing every new leader already holds all committed changes.</li>
+                        <li {...item}><strong>Quorum commits.</strong> A change is only confirmed once 2 of the 3 laptops have persisted it, so losing any single machine loses nothing.</li>
+                        <li {...item}><strong>Leader step-down.</strong> A leader that loses quorum for 1.5 seconds steps down automatically, preventing an isolated laptop from silently recording laps nobody else sees.</li>
+                    </ul>
+                    <p {...p}>Any station can submit a change; its local laptop forwards it to the current leader:</p>
+                    <pre {...stylex.attrs(blogStyles.monospace, blogStyles.codeBlock)}><code {...stylex.attrs(blogStyles.monospace, blogStyles.inlineCode, blogStyles.codeInsideBlock)}>screen ──► own laptop ──► leader ──► other laptops
+                            │            │
+                            ◄── stored ──┘   (committed once 2 of 3 hold it)</code></pre>
+                    <p {...p}>
+                        If the leader dies mid-request, the client retries against the next leader. Every mutation
+                        carries a unique request ID whose result is cached alongside the log, so retries are strictly
+                        idempotent.
+                    </p>
+                    <p {...p}>
+                        This also explains why the setup requires three laptops, not two. With two machines, a laptop
+                        that loses contact with its peer cannot distinguish a crashed peer from a cut cable. Keep
+                        writing and you risk split-brain; stop writing and any single failure halts the race.
+                    </p>
+
+                    <h2 {...h2} id="time">Solving time without NTP</h2>
+                    <p {...p}>
+                        Without internet access there is no external clock, yet lap timing is the entire product. I
+                        combined three safeguards:
+                    </p>
+                    <ul {...list}>
+                        <li {...item}><strong>Timestamp at keypress.</strong> Each Space press captures its timestamp at the key event itself, not when the HTTP request reaches the leader, so a press made during a 2-second failover keeps its true time.</li>
+                        <li {...item}><strong>Monotonic lap durations.</strong> The timing screen measures lap duration on its own monotonic clock between consecutive presses. The server trusts that duration whenever it is within 250 ms of the wall-clock difference, falling back to wall timestamps across page reloads.</li>
+                        <li {...item}><strong>Leader-tracked cluster clock.</strong> Every laptop measures its clock offset against the leader every two seconds and keeps the lowest-RTT sample. If a follower becomes leader, it carries its offset forward so the race clock never jumps during a failover.</li>
+                    </ul>
+
+                    <h2 {...h2} id="testing">Hunting bugs before 3 a.m.</h2>
+                    <p {...p}>
+                        Hand-rolled Raft bugs hide in rare interleavings until the worst possible moment. I hunted them
+                        with two layers of testing.
+                    </p>
+                    <p {...p}>
+                        First, a <strong>deterministic simulation</strong> running the real Raft implementation for
+                        three nodes on a virtual clock and synthetic network. It injects crashes, sleeping laptops,
+                        full and asymmetric partitions, dropped/delayed/duplicated/reordered messages, and sudden
+                        wall-clock jumps. After every single step, it asserts five invariants:
+                    </p>
+                    <ul {...list}>
+                        <li {...item}>At most one leader per term</li>
+                        <li {...item}>Terms never decrease</li>
+                        <li {...item}>At most one vote per node per term</li>
+                        <li {...item}>No committed change is ever lost</li>
+                        <li {...item}>No lap is ever double-counted</li>
+                    </ul>
+                    <p {...p}>That simulator caught three real failover bugs weeks before race day.</p>
+                    <p {...p}>
+                        Second, <strong>live rehearsals on the actual race laptops</strong>. An SSH harness drove all
+                        three machines and simulated cable pulls with firewall rules, including asymmetric partitions
+                        where A and B cannot reach each other while C sees both. Pulling physical power cords and
+                        slamming laptop lids stayed manual, because scripts can't do that.
+                    </p>
+
+                    <h2 {...h2} id="race-night-bug">The 1 a.m. bug during the live race</h2>
+                    <p {...p}>
+                        At 1 a.m. on race night, with runners circling the track, I was reading through the failover
+                        code and spotted a sequence that would silently lose laps.
+                    </p>
+                    <p {...p}>
+                        There is one judgment call Raft cannot make: if two of the three laptops disappear, the lone
+                        survivor cannot tell whether they crashed or its own cable came loose. To handle a true double
+                        failure, the UI included an escape hatch button called <strong>"Carry on alone"</strong>
+                        (<em>Alleen verder werken</em>). Here was the trap:
+                    </p>
+                    <ol {...list}>
+                        <li {...item}>The router loses power for five minutes. No laptop has quorum, so nothing can commit.</li>
+                        <li {...item}>At the timing table, someone clicks "Carry on alone" on laptop 1 and times five laps as a single-node cluster.</li>
+                        <li {...item}>Laptops 2 and 3 sit untouched, still believing the cluster has three members.</li>
+                        <li {...item}>The router comes back. Laptops 2 and 3 reconnect, form a 2-of-3 majority, and elect a leader.</li>
+                        <li {...item}>Laptop 1 reconnects. When two clusters merged, the larger cluster won: 3 beat 1, so laptop 1 rejoined them and stashed its five real laps into a backup file.</li>
+                    </ol>
+                    <p {...p}>The side that recorded nothing won; the side timing the actual race lost its laps.</p>
+                    <p {...p}>
+                        That night I wrote an emergency SOP for the crew: if the router dies, close the app on laptops
+                        2 and 3 before power returns, then bring them back one at a time. After the race, I wrote a
+                        regression test reproducing that exact sequence. On the old code, it failed 3 out of 3 runs,
+                        losing all five laps every time.
+                    </p>
+                    <p {...p}>
+                        The proper fix intentionally breaks pure majority rule in favor of domain truth:{" "}
+                        <strong>the laptop running the timing screen decides which history wins when partitions heal.</strong>{" "}
+                        Only the timing laptop can enter solo mode, and newer builds enter it automatically after 15
+                        seconds (or immediately on the next Space press) so a keypress is never rejected. Refusing a
+                        keypress guarantees a lost lap; reconciling a split later loses nothing as long as the timing
+                        table wins.
+                    </p>
+                    <p {...p}>
+                        That same night I opened a second ticket: put the router and switch on a UPS. If the router
+                        drops power, every laptop loses quorum simultaneously. The network is part of the distributed
+                        system.
+                    </p>
+
+                    <h2 {...h2} id="corrections">Designing for how humans actually fix mistakes</h2>
+                    <p {...p}>
+                        The other big lesson from race night had nothing to do with consensus. Whenever a volunteer
+                        hit Space a couple of seconds late, one runner's lap ran long and the next runner's ran short.
+                        All night, corrections arrived in chat looking like: <code {...code}>"Mitras -4, Wout +4"</code>.
+                    </p>
+                    <p {...p}>
+                        The admin UI could reassign, split, or delete a lap, but it couldn't shift a boundary between
+                        two consecutive laps. Fixing that took two design iterations. Dragging handles, arrow keys,
+                        and linked timestamp inputs were way too many ways to do one job; typing a raw lap time didn't
+                        match how people thought about the fix. What shipped is four buttons
+                        (<code {...code}>-1 s</code>, <code {...code}>-0.1 s</code>, <code {...code}>+0.1 s</code>,{" "}
+                        <code {...code}>+1 s</code>) plus a one-click suggestion whenever a lap deviates by at least 3
+                        seconds from that runner's usual pace.
+                    </p>
+
+                    <h2 {...h2} id="rust-rewrite">The Rust rewrite and three more Raft bugs</h2>
+                    <p {...p}>
+                        In November, I ported the entire application from Electron and TypeScript to Rust in a single
+                        pull request. I did this because I had seen impressive demos of Rune, a new native GUI library
+                        for Rust made by Anomaly. It is very fast, and it works really well with agentic development,
+                        which I enjoy. Laptops now communicate via JSON over HTTP, with every peer request signed
+                        using HMAC-SHA256 and a cluster key issued on join.
+                    </p>
+                    <p {...p}>
+                        A nightly race simulator and a close audit of the Rust implementation turned up three more
+                        Raft bugs:
+                    </p>
+                    <ul {...list}>
+                        <li {...item}><strong>Slow failover on a frozen leader.</strong> A crashed leader was replaced in ~2 seconds, but a frozen one took 5 to 8.6 seconds because both pre-vote and election waited for replies from <em>all</em> peers instead of completing as soon as a majority approved.</li>
+                        <li {...item}><strong>The Raft Figure 8 commit bug.</strong> A new leader was marking entries from an earlier term as committed once replicated to a majority. As Section 5.4.2 (Figure 8) of the Raft paper warns, another node with a competing entry at the same index can still win a later election and overwrite it. Reproducing it took three consecutive leader failures. The fix matches the paper: only commit entries from the current term directly, and append a no-op entry immediately upon winning an election.</li>
+                        <li {...item}><strong>Unpersisted votes still counted.</strong> If writing <code {...code}>current_term</code> or <code {...code}>voted_for</code> to disk failed (for example, on a full disk), the node swallowed the error and voted anyway. On restart, with nothing on disk, it could vote a second time in the same term and allow two leaders at once. Now a node that cannot persist its vote refuses to vote.</li>
+                    </ul>
+
+                    <h2 {...h2} id="lessons">What I'd tell myself in July</h2>
+                    <ul {...list}>
+                        <li {...item}><strong>Don't try to merge what can't be merged.</strong> A race has one true timeline. Use a single writer and automate choosing who it is.</li>
+                        <li {...item}><strong>Only escalate decisions software genuinely can't make.</strong> Raft handles every failure except telling a dead peer from a disconnected cable; keep only that edge case human-visible (and safe by default).</li>
+                        <li {...item}><strong>Test consensus with a fake clock.</strong> Three processes on localhost never freeze, sleep, or duplicate packets. Deterministic simulation hits every one of those on every run.</li>
+                        <li {...item}><strong>The network is part of your system.</strong> A $50 UPS on the router eliminates the exact outage that kept me up at 1 a.m.</li>
+                    </ul>
+
+                    <p {...stylex.attrs(blogStyles.articleParagraph, blogStyles.articleFooterMetadata)}>
+                        The full source code, tests, and deterministic simulation live at{" "}
+                        <a {...link} href={repository} target="_blank">SnaetWarre/Apolloon24Hr</a>. There is also a{" "}
+                        <a {...link} href={`${basePath}work/apolloon.html`}>project page</a> about the system.
+                    </p>
+                </div>
+            </article>
+
+            <PageEnd href={`${basePath}blog/raft-24-hour-race.html`} />
+        </main>
+
+        <p {...stylex.attrs(portfolioStyles.column, portfolioStyles.footnote)}>Warre Snaet, 2026. Questions about this? <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">Email me</a>.</p>
+        </div>
+        <ExternalLinks />
+    </body>
+</html>

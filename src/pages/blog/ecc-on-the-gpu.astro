@@ -1,0 +1,333 @@
+---
+import { basePath } from "../../lib/paths";
+import ThemeSetup from "../../components/ThemeSetup.astro";
+import TopLine from "../../components/TopLine.astro";
+import ExternalLinks from "../../components/ExternalLinks.astro";
+import StructuredData from "../../components/StructuredData.astro";
+import PageEnd from "../../components/PageEnd.astro";
+import { absoluteUrl, breadcrumbs, gitDates, person, personId, website, websiteId } from "../../lib/site";
+import SiteIcons from "../../components/SiteIcons.astro";
+import FontPreload from "../../components/FontPreload.astro";
+import SocialMetadata from "../../components/SocialMetadata.astro";
+import * as stylex from "@stylexjs/stylex";
+import StyleXDevStyles from "../../components/StyleXDevStyles.astro";
+import { blogStyles } from "../../styles/blogStyles";
+import { portfolioStyles } from "../../styles/portfolioStyles";
+import "../../styles/reset.css";
+
+const headline = "Porting OpenCV's ECC to the GPU (when OpenCV can't agree with itself)";
+const title = `${headline} | Warre Snaet`;
+const description = "How I made source matching in an echocardiography pipeline 14.9 times faster without changing its answers, and why I measured a GPU port against OpenCV's own 1-ULP noise instead of bit-exact parity.";
+const canonical = absoluteUrl("blog/ecc-on-the-gpu.html");
+// Mirrors the article's main headings, in reading order, for the contents list.
+const sections = [
+    { id: "matching", title: "The matching problem" },
+    { id: "measure", title: "Measure before optimizing" },
+    { id: "shortcuts", title: "Shortcuts that failed the accuracy bar" },
+    { id: "plot-twist", title: "The plot twist: OpenCV doesn't agree with itself" },
+    { id: "correct", title: "Redefining \"correct\"" },
+    { id: "gpu-port", title: "Building the GPU port" },
+    { id: "results", title: "Results" },
+    { id: "takeaways", title: "Takeaways" },
+];
+const dates = gitDates("src/pages/blog/ecc-on-the-gpu.astro");
+const structuredData = [
+    {
+        "@type": "TechArticle",
+        "@id": `${canonical}#article`,
+        url: canonical,
+        mainEntityOfPage: canonical,
+        headline,
+        description,
+        image: absoluteUrl("social/medical-imaging.png"),
+        inLanguage: "en",
+        genre: "Computer vision",
+        keywords: "OpenCV, findTransformECC, PyTorch, GPU, torch.compile, image alignment, echocardiography, floating point",
+        author: { "@id": personId },
+        publisher: { "@id": personId },
+        isPartOf: { "@id": websiteId },
+        datePublished: "2026-12-04",
+        dateModified: dates?.modified ?? "2026-12-04",
+    },
+    breadcrumbs([
+        { name: "Warre Snaet", path: "" },
+        { name: headline, path: "blog/ecc-on-the-gpu.html" },
+    ]),
+    person,
+    website,
+];
+
+const p = stylex.attrs(blogStyles.articleParagraph);
+const h2 = stylex.attrs(blogStyles.articleSectionHeading);
+const list = stylex.attrs(blogStyles.articleList);
+const item = stylex.attrs(blogStyles.articleListItem);
+const code = stylex.attrs(blogStyles.monospace, blogStyles.inlineCode);
+const statItem = stylex.attrs(blogStyles.statisticItem);
+const statNumber = stylex.attrs(blogStyles.statisticNumber);
+const statLabel = stylex.attrs(blogStyles.statisticLabel);
+const row = stylex.attrs(blogStyles.tableRow);
+const cell = stylex.attrs(blogStyles.tableCell);
+const heading = stylex.attrs(blogStyles.tableCell, blogStyles.tableHeading);
+
+const results = [
+    ["Same winning video", "192 / 192", "192 / 192"],
+    ["Same winning frame", "186 / 192", "184 / 192"],
+    ["Same top-3 videos", "181 / 192", "180 / 192"],
+    ["Mean change in best score", "9.6e-5", "2.1e-4"],
+];
+---
+
+<!doctype html>
+<html transition:animate="none" lang="en" {...stylex.attrs(portfolioStyles.document, blogStyles.document)}>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <FontPreload />
+        <SiteIcons />
+        <ThemeSetup />
+        <title>{title}</title>
+
+        <meta name="keywords" content="OpenCV, findTransformECC, ECC, PyTorch, GPU, torch.compile, image alignment, echocardiography, DICOM, floating point" />
+        <meta name="author" content="Warre Snaet" />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+        <SocialMetadata
+            {title}
+            {description}
+            {canonical}
+            type="article"
+            imagePath="social/medical-imaging.png"
+            imageAlt="Porting OpenCV's ECC to the GPU, an engineering article by Warre Snaet"
+        />
+
+        <StructuredData graph={structuredData} />
+
+        <StyleXDevStyles />
+    </head>
+    <body {...stylex.attrs(portfolioStyles.body)}>
+        <a {...stylex.attrs(portfolioStyles.link, portfolioStyles.skipLink, blogStyles.skipLink)} href="#article">Skip to article</a>
+
+        <div {...stylex.attrs(portfolioStyles.page)}>
+        <TopLine trail={[{ label: "writing", href: `${basePath}#writing` }, { label: "ecc on the gpu" }]} />
+
+        <main {...stylex.attrs(portfolioStyles.column)} id="article" tabindex="-1">
+            <article>
+                <header {...stylex.attrs(blogStyles.blogHeader)}>
+                    <h1 {...stylex.attrs(blogStyles.title)}>{headline}</h1>
+                    <p {...stylex.attrs(blogStyles.metadata)}>
+                        <span>Dec 4, 2026</span>
+                        <span>OpenCV, PyTorch, GPU, medical imaging</span>
+                    </p>
+                </header>
+
+                <div {...stylex.attrs(blogStyles.articleContent)}>
+                    <div {...stylex.attrs(blogStyles.statisticGrid)}>
+                        <div {...statItem}><span {...statNumber}>14.9×</span><span {...statLabel}>Faster on 39 images</span></div>
+                        <div {...statItem}><span {...statNumber}>192 / 192</span><span {...statLabel}>Same winning video</span></div>
+                        <div {...statItem}><span {...statNumber}>81%</span><span {...statLabel}>Time in frame prep at first</span></div>
+                        <div {...statItem}><span {...statNumber}>3 px</span><span {...statLabel}>Warp shift from a 1-bit nudge</span></div>
+                    </div>
+
+                    <p {...p}>
+                        During my internship at 2Ai in Barcelos, Portugal, I built a pipeline to extract measurements
+                        burned into clinical echocardiography studies. One step sounded simple on paper: given a
+                        single measurement image, find the exact video and frame it came from.
+                    </p>
+                    <p {...p}>In practice, that single step ate almost the entire runtime of the pipeline.</p>
+                    <p {...p}>
+                        This post is about making it fast without changing a single result, and the moment I had to
+                        rethink what "the same result" even means when the reference algorithm changes its answer if
+                        you flip a single bit.
+                    </p>
+
+                    <nav {...stylex.attrs(blogStyles.contents)} aria-labelledby="contents-title">
+                        <h2 {...stylex.attrs(blogStyles.contentsHeading)} id="contents-title">Contents</h2>
+                        <ol {...stylex.attrs(blogStyles.contentsList)} role="list">
+                            {sections.map((section) => (
+                                <li><a {...stylex.attrs(portfolioStyles.link, blogStyles.contentsLink)} href={`#${section.id}`}>{section.title}</a></li>
+                            ))}
+                        </ol>
+                    </nav>
+
+                    <h2 {...h2} id="matching">The matching problem</h2>
+                    <p {...p}>
+                        During an echocardiogram, the clinician freezes the ultrasound video, draws a measurement on
+                        screen, and saves that frozen frame as a standalone image. For downstream research, we need to
+                        trace every measurement image back to its source video and frame.
+                    </p>
+                    <p {...p}>The matcher runs in five steps:</p>
+                    <ol {...list}>
+                        <li {...item}>Collect all videos from the same exam and filter out any whose recording timestamp cannot match.</li>
+                        <li {...item}>Build a binary mask of the ultrasound fan from the DICOM metadata so text overlays and the live ECG strip are ignored.</li>
+                        <li {...item}>Align the measurement image against sampled frames using OpenCV's <code {...code}>findTransformECC</code>, which iteratively searches for the rotation and translation that maximize image correlation.</li>
+                        <li {...item}>Run a coarse pass across every candidate video with a large frame stride, keep the top videos, and run a fine pass over those.</li>
+                        <li {...item}>Return the top three candidate videos with their best frames and correlation scores for human review.</li>
+                    </ol>
+
+                    <h2 {...h2} id="measure">Measure before optimizing</h2>
+                    <p {...p}>
+                        I was sure <code {...code}>findTransformECC</code> was the bottleneck. Profiling proved me
+                        wrong immediately: 81% of the matcher's wall time was spent preparing frames, not running ECC.
+                    </p>
+                    <p {...p}>
+                        So the first optimization pass focused entirely on frame preparation, under one strict rule:
+                        the output had to stay identical, field for field.
+                    </p>
+                    <ul {...list}>
+                        <li {...item}><strong>Decode only what survives.</strong> Instead of decoding every video up front, decode only videos that pass the timestamp filter, once each, and derive both the coarse and fine resolutions from that single decode.</li>
+                        <li {...item}><strong>Collapse the color pipeline.</strong> The source videos are stored in YBR and were being converted to RGB and then to grayscale. I replaced both passes with a single lookup table built from the exact same math, producing bit-identical grayscale frames.</li>
+                        <li {...item}><strong>Hoist the mask.</strong> The ultrasound mask depends only on DICOM metadata and frame dimensions, not frame pixels, so computing it once per video eliminated redundant work.</li>
+                        <li {...item}><strong>Parallelize scoring.</strong> Spread frame scoring across a thread pool sized to roughly one thread per physical core.</li>
+                    </ul>
+                    <p {...p}>
+                        Across 6 measurements from 3 exams, those four changes cut total runtime from{" "}
+                        <strong>722 seconds down to 59 seconds</strong>, with every single output field unchanged.
+                    </p>
+                    <p {...p}>
+                        Two smaller wins came next. Ultrasound clips frequently freeze on the same image while the ECG
+                        trace outside the mask keeps scrolling. Once masked, those frames are byte-identical, and
+                        deterministic ECC on identical pixels produces the exact same score. Deduplicating distinct
+                        masked frames skipped up to ~22% of the remaining work per measurement, and decoding candidate
+                        videos in parallel made cold preparation roughly 1.7x faster.
+                    </p>
+                    <p {...p}>With frame prep out of the way, ECC finally was the bottleneck: 96% of total runtime.</p>
+
+                    <h2 {...h2} id="shortcuts">Shortcuts that failed the accuracy bar</h2>
+                    <p {...p}>I benchmarked the usual algorithmic shortcuts, and every single one silently changed the answers:</p>
+                    <ul {...list}>
+                        <li {...item}><strong>Capping iterations earlier.</strong> ECC runs up to 80 iterations per frame, and 23% of calls were still improving at iteration 79.</li>
+                        <li {...item}><strong>Warm-starting from neighboring frames.</strong> Initializing each frame with its neighbor's warp shifted final correlation scores.</li>
+                        <li {...item}><strong>Narrowing the fine search window.</strong> Restricting the fine pass to a window around the best coarse frames changed the winning match on some measurements at 81% frame coverage, and still altered the top-three rankings at 98%.</li>
+                    </ul>
+                    <p {...p}>
+                        In a medical research pipeline, a speedup that changes the answers is just a bug. Meanwhile,
+                        the CPU was tapped out: on an 8-core machine, OpenCV's fine pass already kept ~10 of 16 logical
+                        threads busy. The only way forward was to accelerate ECC itself on the GPU.
+                    </p>
+
+                    <h2 {...h2} id="plot-twist">The plot twist: OpenCV doesn't agree with itself</h2>
+                    <p {...p}>
+                        Before writing a line of GPU code, I measured how reproducible OpenCV's own{" "}
+                        <code {...code}>findTransformECC</code> was.
+                    </p>
+                    <p {...p}>
+                        Running the exact same code twice on the exact same input produced correlation differences up
+                        to <code {...code}>5e-8</code> due to OpenCV's internal multithreading. That tiny jitter never
+                        changed a ranking.
+                    </p>
+                    <p {...p}>
+                        Then I tested sensitivity to a 1-ULP perturbation: nudging the measurement image by a single{" "}
+                        <code {...code}>float32</code> step, the smallest change a floating-point number can represent.
+                        On these ultrasound frames, ECC turned out to be chaotic. That 1-bit nudge shifted OpenCV's
+                        final correlation by up to <code {...code}>0.01</code> and moved the estimated warp by up
+                        to <strong>3 pixels</strong> after 80 iterations.
+                    </p>
+                    <p {...p}>
+                        That single experiment killed the dream of bit-exact parity. No reimplementation can match
+                        OpenCV bit for bit, whether in PyTorch, CUDA, Numba, or Rust. Any change in floating-point
+                        operation order acts as a 1-bit nudge, and 80 iterations amplify it. I documented the finding
+                        and shelved the GPU port.
+                    </p>
+
+                    <h2 {...h2} id="correct">Redefining "correct"</h2>
+                    <p {...p}>Later that same day, I realized I had been asking the wrong question.</p>
+                    <p {...p}>
+                        "Does the GPU port match OpenCV's exact floating-point numbers?" has no "yes" answer for any
+                        implementation. The real engineering question is:{" "}
+                        <strong>does the GPU port agree with OpenCV at least as well as OpenCV agrees with itself?</strong>
+                    </p>
+                    <p {...p}>
+                        That gives you a concrete, measurable acceptance bar. Nudge the input by one{" "}
+                        <code {...code}>float32</code> step, run OpenCV again, and measure how often OpenCV still picks
+                        the same winning video, the same winning frame, and the same top-three list. That is OpenCV's
+                        own intrinsic noise floor. Any GPU port that stays inside that noise floor is functionally
+                        indistinguishable from the original.
+                    </p>
+
+                    <h2 {...h2} id="gpu-port">Building the GPU port</h2>
+                    <p {...p}>
+                        I implemented a batched PyTorch version of OpenCV's Euclidean ECC and compiled the inner step
+                        with <code {...code}>torch.compile</code>, matching every numerical detail that matters:
+                    </p>
+                    <ul {...list}>
+                        <li {...item}>Image warps sample on a 1/32-pixel grid with bilinear interpolation and zero borders, matching OpenCV's <code {...code}>warpAffine</code>.</li>
+                        <li {...item}>Masks warp with nearest-neighbor sampling, and means/variances are computed strictly inside the active mask.</li>
+                        <li {...item}>Convergence thresholds, failure handling, and the unmasked fallback retry mirror OpenCV's exact rules.</li>
+                    </ul>
+                    <p {...p}>Two design choices made it fast on the GPU:</p>
+                    <p {...p}>
+                        <strong>1. One batched matrix multiply per iteration.</strong> Each ECC step needs a 3x3
+                        Hessian, two projections, and a correlation score. By stacking five vectors per frame (the
+                        rotational Jacobian term, the two image gradients, the zero-mean warped image, and the
+                        zero-mean template) and multiplying the stack by its own transpose, every required term falls
+                        out of a single batched GEMM.
+                    </p>
+                    <p {...p}>
+                        <strong>2. A dynamic work queue instead of static batches.</strong> Different frames converge
+                        in very different numbers of iterations. If you run a fixed batch until its slowest straggler
+                        hits iteration 80, most of the GPU sits idle. Instead, each iteration pulls the next 64 active
+                        frames from a queue, pads to a fixed shape so the compiled kernel stays hot, steps them, and
+                        writes finished frames back. Up to 768 frames stay resident on the GPU at once, using about
+                        1 GB of VRAM at 320x320.
+                    </p>
+                    <p {...p}>
+                        Final ranking stays on the CPU. If the GPU is unavailable or errors out, the matcher
+                        transparently falls back to OpenCV, and the test suite pins OpenCV so regression tests remain
+                        deterministic.
+                    </p>
+
+                    <h2 {...h2} id="results">Results</h2>
+                    <p {...p}>Evaluated on 192 measurements against OpenCV:</p>
+                    <table {...stylex.attrs(blogStyles.monospace, blogStyles.table)}>
+                        <thead>
+                            <tr {...row}>
+                                <th {...heading}>Metric</th>
+                                <th {...heading}>GPU vs. OpenCV</th>
+                                <th {...heading}>1-ULP nudged OpenCV vs. OpenCV</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {results.map(([metric, gpu, nudged]) => (
+                                <tr {...row}>
+                                    <td {...cell}>{metric}</td>
+                                    <td {...cell}>{gpu}</td>
+                                    <td {...cell}>{nudged}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    <p {...p}>
+                        The GPU port matches OpenCV{" "}
+                        <strong>more closely than OpenCV matches a 1-bit-nudged copy of itself</strong>. On those 192
+                        measurements, source matching dropped from <strong>1,531 seconds to 527 seconds</strong>.
+                    </p>
+                    <p {...p}>
+                        On a separate benchmark of 39 measurement images, the faster frame preparation alone took
+                        source matching from 1,182 seconds to 234 seconds. Adding the GPU port with three workers
+                        brought it down to <strong>80 seconds</strong>. That is 14.9 times faster than where I started.
+                    </p>
+
+                    <h2 {...h2} id="takeaways">Takeaways</h2>
+                    <ul {...list}>
+                        <li {...item}><strong>Profile before touching the "obvious" bottleneck.</strong> Everyone assumed ECC was the slow part, yet 81% of the runtime was frame preparation.</li>
+                        <li {...item}><strong>Never trade accuracy for speed in silence.</strong> Three tempting shortcuts sped up the matcher, and all three quietly corrupted results.</li>
+                        <li {...item}><strong>When a reference implementation isn't repeatable, measure its noise floor.</strong> Bit-exact parity was impossible; staying inside OpenCV's own 1-ULP variance was measurable and decisive.</li>
+                        <li {...item}><strong>Iterative GPU solvers need work queues, not fixed batches.</strong> Packing only active frames keeps utilization high instead of waiting on the slowest straggler.</li>
+                    </ul>
+
+                    <p {...stylex.attrs(blogStyles.articleParagraph, blogStyles.articleFooterMetadata)}>
+                        <em>The codebase belongs to the research group and is not public, so this post walks through
+                        the engineering approach rather than linking to the repo.</em> There is also a{" "}
+                        <a {...stylex.attrs(portfolioStyles.link, blogStyles.articleLink)} href={`${basePath}work/medical-imaging.html`}>project page</a>{" "}
+                        about the internship.
+                    </p>
+                </div>
+            </article>
+
+            <PageEnd href={`${basePath}blog/ecc-on-the-gpu.html`} />
+        </main>
+
+        <p {...stylex.attrs(portfolioStyles.column, portfolioStyles.footnote)}>Warre Snaet, 2026. Questions about this? <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">Email me</a>.</p>
+        </div>
+        <ExternalLinks />
+    </body>
+</html>
