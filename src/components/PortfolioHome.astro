@@ -8,7 +8,7 @@ import { basePath, showCv } from "../lib/paths";
 import { portfolioStyles } from "../styles/portfolioStyles";
 import StructuredData from "./StructuredData.astro";
 import { gitDates, person, personId, profileLinks, siteUrl, website, websiteId } from "../lib/site";
-import { experience, openSource, selectedWork, writing } from "../lib/projects";
+import { experience, selectedWork, writing } from "../lib/projects";
 
 interface Props { experimental?: boolean; }
 const { experimental = false } = Astro.props;
@@ -69,11 +69,6 @@ const structuredData = [
       <section {...stylex.attrs(portfolioStyles.section)} aria-labelledby="projects">
         <h2 {...stylex.attrs(portfolioStyles.sectionHeading)} id="projects">Projects</h2>
         <ProjectList projects={selectedWork} />
-      </section>
-
-      <section {...stylex.attrs(portfolioStyles.section)} aria-labelledby="open-source">
-        <h2 {...stylex.attrs(portfolioStyles.sectionHeading)} id="open-source">Open source</h2>
-        <ProjectList projects={openSource} />
       </section>
 
       <section {...stylex.attrs(portfolioStyles.section)} aria-labelledby="writing">

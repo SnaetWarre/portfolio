@@ -148,6 +148,7 @@ export const portfolioStyles = stylex.create({
   },
   sectionHeading: {
     margin: "0 0 0.75rem",
+    color: colorTokens.accent,
     fontSize: "1rem",
     fontWeight: 500,
     lineHeight: "1.5rem",

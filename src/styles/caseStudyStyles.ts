@@ -42,7 +42,7 @@ export const caseStudyStyles = stylex.create({
   },
   sectionLabel: {
     margin: 0,
-    color: colorTokens.mutedForeground,
+    color: colorTokens.accent,
   },
   sectionHeading: {
     margin: "0.125rem 0 0.75rem",

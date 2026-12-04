@@ -23,13 +23,7 @@ const cards = [
     slug: "apolloon",
     trail: ["work", "apolloon"],
     title: ["Apolloon race", "operations"],
-    detail: "Three Electron laptops · Raft consensus · SQLite replication",
-  },
-  {
-    slug: "athas",
-    trail: ["work", "athas"],
-    title: ["Athas code editor"],
-    detail: "Rust · Tauri · React · TypeScript · LSP",
+    detail: "Rust and Rune · Raft consensus · SQLite replication",
   },
   {
     slug: "aws-fargate-vault",

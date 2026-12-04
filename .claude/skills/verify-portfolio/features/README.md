@@ -12,7 +12,7 @@ This directory lists what a visitor can do on the portfolio and how to prove eac
 ## Driving conventions
 
 - All commands below assume `S=.claude/skills/verify-portfolio/scripts` and `B=http://127.0.0.1:4399/portfolio/`.
-- Use stable handles: `[data-theme-toggle]`, `[data-copy-email]`, `#copy-notification`, section ids `#work`, `#projects`, `#open-source`, `#writing`, and link `href` endings such as `a[href$="work/athas.html"]`.
+- Use stable handles: `[data-theme-toggle]`, `[data-copy-email]`, `#copy-notification`, section ids `#work`, `#projects`, `#writing`, and link `href` endings such as `a[href$="work/apolloon.html"]`.
 - Click real controls with `--eval`. Do not call internal functions or set `data-theme` by hand.
 - Return the before and after state from the `--eval` expression so it lands in the report.
 

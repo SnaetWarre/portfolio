@@ -68,15 +68,6 @@ export const selectedWork: Project[] = [
   },
 ];
 
-export const openSource: Project[] = [
-  {
-    title: "Athas code editor",
-    context: "contributor, 9 merged pull requests",
-    href: `${basePath}work/athas.html`,
-    description: "My largest change makes the editor, language servers and terminal stream large files. I also hardened how it handles untrusted input, added C# support, image diffs and dynamic proxy ports, and fixed Linux UI issues, resource and memory leaks, and a race condition in the language server handling. I work on the React and TypeScript side and on the Tauri and Rust side.",
-  },
-];
-
 export const writing: Project[] = [
   {
     title: "How I built a 26 MB offline AI with Rust and Burn",
@@ -87,7 +78,7 @@ export const writing: Project[] = [
 ];
 
 /** Every project page in the order the home page lists them. */
-const readingOrder = [...experience, ...selectedWork, ...openSource];
+const readingOrder = [...experience, ...selectedWork];
 
 /** The project listed after the given page on the home page, wrapping to the first. */
 export function nextProject(href: string): Project | undefined {

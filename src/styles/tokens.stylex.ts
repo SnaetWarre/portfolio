@@ -11,6 +11,8 @@ export const colorTokens = stylex.defineVars({
   border: "rgb(var(--line))",
   control: "rgb(var(--control))",
   controlBorder: "rgb(var(--control-border))",
+  // Section titles, in the blue of the pallet scene's z axis.
+  accent: "rgb(var(--accent))",
 });
 
 // Everything, running text included, is set in one monospaced font.

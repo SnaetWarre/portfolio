@@ -10,6 +10,7 @@ html {
   --line: 228 228 231;
   --control: 224 224 224;
   --control-border: 145 145 145;
+  --accent: 62 99 221;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -22,6 +23,7 @@ html {
     --line: 39 39 42;
     --control: 39 39 42;
     --control-border: 82 82 91;
+    --accent: 132 157 255;
     color-scheme: dark;
   }
 }
@@ -34,6 +36,7 @@ html[data-theme="dark"] {
   --line: 39 39 42;
   --control: 39 39 42;
   --control-border: 82 82 91;
+  --accent: 132 157 255;
   color-scheme: dark;
 }
 
@@ -48,6 +51,7 @@ html[data-theme="dark"] {
     --muted: 82 82 91;
     --surface: 244 244 245;
     --line: 212 212 216;
+    --accent: 62 99 221;
     color-scheme: light;
   }
 }
