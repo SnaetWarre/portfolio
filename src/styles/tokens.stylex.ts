@@ -13,9 +13,12 @@ export const colorTokens = stylex.defineVars({
   controlBorder: "rgb(var(--control-border))",
 });
 
+// Everything, running text included, is set in one monospaced font.
+const monospaceStack = '"OpenMono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace';
+
 export const typographyTokens = stylex.defineVars({
-  bodyFont: '"Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif',
-  monospaceFont: '"JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace',
+  bodyFont: monospaceStack,
+  monospaceFont: monospaceStack,
 });
 
 export const layoutTokens = stylex.defineVars({
