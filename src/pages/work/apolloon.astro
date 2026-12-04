@@ -8,14 +8,15 @@ import { portfolioStyles } from "../../styles/portfolioStyles";
 
 <CaseStudyLayout
   title="Apolloon Race Operations | Warre Snaet"
-  description="The lap counting system for Apolloon's team in the 24-hour relay in Leuven: a Rust app on three laptops that each hold the whole race in SQLite and agree on every lap by majority vote. The code is on GitHub."
-  kicker="Paid client project, 2025–2026, code on GitHub"
+  description="The lap counting system for Apolloon's team in the 24-hour relay in Leuven: a Rust app on three laptops that each hold the whole race in SQLite and agree on every lap by majority vote. The code is open source."
+  kicker="Paid client project, 2025–2026, open source"
   heading="Apolloon race operations"
   lead="I built the lap counting system for Apolloon's team in the 24-hour relay in Leuven. It runs on three laptops on the event's wired network, with no cloud service. Each laptop keeps the whole race in SQLite, and the three agree on every change by majority vote, so a laptop can die without losing a confirmed lap. It started as an Electron app. After the 2026 race I rewrote it in Rust."
   meta={[
     { label: "Role", value: "Sole developer, since October 2025" },
     { label: "Stack", value: "Rust, Rune, Axum, SQLite, WebAssembly" },
     { label: "Code", value: "SnaetWarre/Apolloon24Hr", href: "https://github.com/SnaetWarre/Apolloon24Hr" },
+    { label: "License", value: "MIT, plus credit on the main screen", href: "https://github.com/SnaetWarre/Apolloon24Hr/blob/main/LICENSE" },
   ]}
 >
   <CaseSection label="Purpose" title="Counting 24 hours of laps">
@@ -86,7 +87,7 @@ import { portfolioStyles } from "../../styles/portfolioStyles";
   </CaseSection>
 
   <CaseSection label="Ownership" title="What I built">
-    <p {...stylex.attrs(caseStudyStyles.paragraph)}>Apolloon paid for the work, and the code is now public on GitHub. I'm the only developer: 351 merged pull requests since October 2025, and about 52,000 lines of Rust today.</p>
+    <p {...stylex.attrs(caseStudyStyles.paragraph)}>Apolloon paid for the work, and the code is now open source under the MIT license, with one added condition: a program that uses it has to show my name on its main screen. I'm the only developer: 351 merged pull requests since October 2025, and about 52,000 lines of Rust today.</p>
     <ul {...stylex.attrs(caseStudyStyles.list)}>
       <li {...stylex.attrs(caseStudyStyles.listItem)}>The Rust server, the SQLite data model, and the migrations from the Electron versions.</li>
       <li {...stylex.attrs(caseStudyStyles.listItem)}>The Raft group: elections, replication, catching up, signed requests, automatic linking, discovery on the LAN, and browsers that move between laptops.</li>

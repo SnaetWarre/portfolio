@@ -25,7 +25,7 @@ export const experience: Project[] = [
     title: "Apolloon 24-hour run system",
     context: "software engineer, paid client work",
     href: `${basePath}work/apolloon.html`,
-    description: "It counts laps for a 24-hour relay on three laptops on the event's own network, with no cloud. Each laptop holds the whole race in SQLite. The laptops find each other through UDP broadcasts and elect a leader by majority vote with Raft. A change counts once two of the three laptops store it, so any one laptop can die without losing a lap. After the 2026 race I rewrote it from Electron to Rust, and the code is now on GitHub. I built it alone.",
+    description: "It counts laps for a 24-hour relay on three laptops on the event's own network, with no cloud. Each laptop holds the whole race in SQLite. The laptops find each other through UDP broadcasts and elect a leader by majority vote with Raft. A change counts once two of the three laptops store it, so any one laptop can die without losing a lap. After the 2026 race I rewrote it from Electron to Rust, and the code is now open source. I built it alone.",
   },
 ];
 
