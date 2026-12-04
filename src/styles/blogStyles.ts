@@ -22,14 +22,22 @@ export const blogStyles = stylex.create({
     zIndex: 10,
   },
   blogHeader: {
-    marginTop: "clamp(3.5rem, 9vw, 6.5rem)",
+    marginTop: "3.75rem",
     marginBottom: "2rem",
   },
   metadata: {
     display: "flex",
     flexDirection: "column",
-    marginTop: "0.75rem",
+    marginTop: "0.25rem",
     color: colorTokens.mutedForeground,
+  },
+  title: {
+    margin: 0,
+    fontSize: "1.25rem",
+    fontWeight: 500,
+    letterSpacing: "-0.01em",
+    lineHeight: "1.75rem",
+    textWrap: "balance",
   },
   contents: {
     marginTop: "2.5rem",

@@ -50,12 +50,11 @@ const structuredData = [
 
     <main {...stylex.attrs(portfolioStyles.homeLayout)} id="main" tabindex="-1">
       <section {...stylex.attrs(portfolioStyles.intro)}>
-        <h1 {...stylex.attrs(portfolioStyles.pageHeading, portfolioStyles.heroHeading)}>I'm Warre Snaet, a physical AI engineer from Mechelen, Belgium.</h1>
-        <p {...stylex.attrs(portfolioStyles.introLine, portfolioStyles.afterHeading)}>I build AI vision for factory robots at <a {...stylex.attrs(portfolioStyles.link)} href="https://captic.com">Captic</a>.</p>
+        <h1 {...stylex.attrs(portfolioStyles.introLine, portfolioStyles.introHeading)}>I'm Warre Snaet, a physical AI engineer from Mechelen, Belgium.</h1>
+        <p {...stylex.attrs(portfolioStyles.introLine)}>I build AI vision for factory robots at <a {...stylex.attrs(portfolioStyles.link)} href="https://captic.com">Captic</a>.</p>
         <p {...stylex.attrs(portfolioStyles.introLine)}>I graduated in AI Engineering at Howest, with distinction.</p>
         <div {...stylex.attrs(portfolioStyles.buttonRow)}>
-          <button {...stylex.attrs(portfolioStyles.button, portfolioStyles.buttonPrimary)} type="button" data-copy-email>Copy email</button>
-          <a {...stylex.attrs(portfolioStyles.button)} href={profileLinks.linkedIn}>LinkedIn</a>
+          <button {...stylex.attrs(portfolioStyles.button)} type="button" data-copy-email>Copy email</button>
           {showCv && <a {...stylex.attrs(portfolioStyles.button)} href={`${base}cv.html`}>Read my CV</a>}
         </div>
       </section>
@@ -86,7 +85,7 @@ const structuredData = [
         <h2 {...stylex.attrs(portfolioStyles.sectionHeading)} id="contact">Contact</h2>
         <p {...stylex.attrs(portfolioStyles.introLine)}>If you have a question about any of this, send me an email at <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a>.</p>
         <div {...stylex.attrs(portfolioStyles.buttonRow)}>
-          <button {...stylex.attrs(portfolioStyles.button, portfolioStyles.buttonPrimary)} type="button" data-copy-email>Copy email</button>
+          <button {...stylex.attrs(portfolioStyles.button)} type="button" data-copy-email>Copy email</button>
           <a {...stylex.attrs(portfolioStyles.button)} href={profileLinks.linkedIn}>LinkedIn</a>
           {showCv && <a {...stylex.attrs(portfolioStyles.button)} href={`${base}CV_Warre_Snaet_ATS.pdf`}>ATS CV (PDF)</a>}
         </div>
