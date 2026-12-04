@@ -17,8 +17,8 @@ const base = basePath;
   <div {...stylex.attrs(portfolioStyles.page)}>
     <TopLine trail={[{ label: "not found" }]} />
     <main {...stylex.attrs(portfolioStyles.column, portfolioStyles.intro)} id="not-found" tabindex="-1">
-      <h1 {...stylex.attrs(portfolioStyles.introLine, portfolioStyles.introHeading)}>There's nothing at this address.</h1>
-      <p {...stylex.attrs(portfolioStyles.introLine)}>The page may have moved, or the link was wrong.</p>
+      <h1 {...stylex.attrs(portfolioStyles.pageHeading)}>There's nothing at this address.</h1>
+      <p {...stylex.attrs(portfolioStyles.introLine, portfolioStyles.afterHeading)}>The page may have moved, or the link was wrong.</p>
       <div {...stylex.attrs(portfolioStyles.buttonRow)}>
         <a {...stylex.attrs(portfolioStyles.button)} href={base}>Home page</a>
         <a {...stylex.attrs(portfolioStyles.button)} href={`${base}#work`}>See the work</a>

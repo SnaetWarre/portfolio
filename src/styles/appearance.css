@@ -8,8 +8,7 @@ html {
   --muted: 113 113 122;
   --surface: 244 244 245;
   --line: 228 228 231;
-  --control: 224 224 224;
-  --control-border: 145 145 145;
+  --control-border: 212 212 216;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -20,8 +19,7 @@ html {
     --muted: 161 161 170;
     --surface: 24 24 27;
     --line: 39 39 42;
-    --control: 39 39 42;
-    --control-border: 82 82 91;
+    --control-border: 63 63 70;
     color-scheme: dark;
   }
 }
@@ -32,8 +30,7 @@ html[data-theme="dark"] {
   --muted: 161 161 170;
   --surface: 24 24 27;
   --line: 39 39 42;
-  --control: 39 39 42;
-  --control-border: 82 82 91;
+  --control-border: 63 63 70;
   color-scheme: dark;
 }
 

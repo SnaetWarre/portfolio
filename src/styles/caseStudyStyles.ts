@@ -2,16 +2,8 @@ import * as stylex from "@stylexjs/stylex";
 import { colorTokens, typographyTokens } from "./tokens.stylex";
 
 export const caseStudyStyles = stylex.create({
-  heading: {
-    margin: 0,
-    fontSize: "1.25rem",
-    fontWeight: 500,
-    letterSpacing: "-0.01em",
-    lineHeight: "1.75rem",
-    textWrap: "balance",
-  },
   kicker: {
-    margin: "0.25rem 0 0",
+    margin: "0.75rem 0 0",
     color: colorTokens.mutedForeground,
   },
   // Role, stack and setting: label on the left, value on the right.

@@ -9,7 +9,6 @@ export const colorTokens = stylex.defineVars({
   mutedForeground: "rgb(var(--muted))",
   muted: "rgb(var(--surface))",
   border: "rgb(var(--line))",
-  control: "rgb(var(--control))",
   controlBorder: "rgb(var(--control-border))",
 });
 
@@ -19,10 +18,8 @@ export const typographyTokens = stylex.defineVars({
 });
 
 export const layoutTokens = stylex.defineVars({
-  // One narrow column on the left, as on shadcn.com.
-  column: "26rem",
-  // Long reads with tables and code get more room.
-  articleColumn: "36rem",
+  // One narrow column of text on the left.
+  column: "30rem",
   pageInset: "clamp(1.5rem, 6.5vw, 6rem)",
 });
 

@@ -1,0 +1,565 @@
+---
+import * as stylex from "@stylexjs/stylex";
+import { portfolioStyles } from "../styles/portfolioStyles";
+---
+
+<aside {...stylex.attrs(portfolioStyles.scene)} data-pallet-scene>
+  <div {...stylex.attrs(portfolioStyles.sceneSticky)}>
+    <canvas
+      {...stylex.attrs(portfolioStyles.sceneCanvas)}
+      role="img"
+      aria-label="A 3D point cloud of a pallet stacked with sacks. A robot picks the sacks one at a time, top layer first."
+    ></canvas>
+    <div {...stylex.attrs(portfolioStyles.readout)} aria-hidden="true">
+      <div {...stylex.attrs(portfolioStyles.readoutStatus)}>
+        <span data-status>Scanning the pallet</span>
+        <span {...stylex.attrs(portfolioStyles.readoutHint)}>Drag to turn the pallet</span>
+      </div>
+      <dl {...stylex.attrs(portfolioStyles.pose)} data-pose>
+        <div {...stylex.attrs(portfolioStyles.poseItem)}><dt {...stylex.attrs(portfolioStyles.poseLabel)}>x</dt><dd {...stylex.attrs(portfolioStyles.poseValue)} data-x>0.000</dd></div>
+        <div {...stylex.attrs(portfolioStyles.poseItem)}><dt {...stylex.attrs(portfolioStyles.poseLabel)}>y</dt><dd {...stylex.attrs(portfolioStyles.poseValue)} data-y>0.000</dd></div>
+        <div {...stylex.attrs(portfolioStyles.poseItem)}><dt {...stylex.attrs(portfolioStyles.poseLabel)}>z</dt><dd {...stylex.attrs(portfolioStyles.poseValue)} data-z>0.000 m</dd></div>
+        <div {...stylex.attrs(portfolioStyles.poseItem)}><dt {...stylex.attrs(portfolioStyles.poseLabel)}>yaw</dt><dd {...stylex.attrs(portfolioStyles.poseValue)} data-yaw>0.0°</dd></div>
+      </dl>
+    </div>
+  </div>
+</aside>
+
+<script>
+  // A depalletizing cell drawn as a point cloud. World units are metres:
+  // x right, y away from the viewer, z up, origin at the pallet centre on the floor.
+
+  interface Bag {
+    layer: number;
+    z0: number;
+    h: number;
+    cx: number;
+    cy: number;
+    hw: number;
+    hd: number;
+    yaw: number;
+    lift: number;
+    fade: number;
+    lifting: boolean;
+    gone: boolean;
+  }
+
+  type State = "scan" | "select" | "lift" | "gap" | "empty";
+  type Vec = [number, number, number];
+
+  // The grasp frame uses the robotics colour convention: x red, y green, z blue.
+  const AXIS_COLORS = { x: "#e5484d", y: "#30a46c", z: "#3e63dd" };
+
+  // A 1.2 by 1.0 m pallet with four layers of 25 kg sacks in the usual
+  // five-sack interlocking pattern, mirrored on every other layer.
+  const PALLET_H = 0.144, BAG_H = 0.13, LAYER_PITCH = 0.122, LAYERS = 4;
+  const GRID = 0.018, CORNER = 0.05, ROUND = 0.07;
+  const TIMING = { scan: 1.9, select: 0.45, hold: 1.1, lift: 1.35, gap: 0.3, empty: 1.2 };
+  const LEVELS = 12;
+
+  function startScene(scene: HTMLElement): () => void {
+    const canvas = scene.querySelector("canvas")!;
+    const ctx = canvas.getContext("2d")!;
+    const root = document.documentElement;
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const darkScheme = matchMedia("(prefers-color-scheme: dark)");
+    const statusEl = scene.querySelector<HTMLElement>("[data-status]")!;
+    const poseEl = scene.querySelector<HTMLElement>("[data-pose]")!;
+    const out = {
+      x: scene.querySelector<HTMLElement>("[data-x]")!,
+      y: scene.querySelector<HTMLElement>("[data-y]")!,
+      z: scene.querySelector<HTMLElement>("[data-z]")!,
+      yaw: scene.querySelector<HTMLElement>("[data-yaw]")!,
+    };
+
+    // Seeded, so the stack looks the same on every visit.
+    let seed = 20261204;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+    const bags: Bag[] = [];
+    for (let layer = 0; layer < LAYERS; layer++) {
+      const flip = layer % 2 ? -1 : 1;
+      const slots = [
+        ...[-0.4, 0, 0.4].map((x) => ({ x, y: -0.2 * flip, w: 0.4, d: 0.6 })),
+        ...[-0.3, 0.3].map((x) => ({ x, y: 0.3 * flip, w: 0.6, d: 0.4 })),
+      ];
+      for (const slot of slots) {
+        bags.push({
+          layer,
+          z0: PALLET_H + layer * LAYER_PITCH,
+          h: BAG_H,
+          cx: slot.x + (rand() - 0.5) * 0.024,
+          cy: slot.y + (rand() - 0.5) * 0.024,
+          hw: slot.w / 2 - 0.02,
+          hd: slot.d / 2 - 0.02,
+          yaw: (rand() - 0.5) * 0.08,
+          lift: 0,
+          fade: 1,
+          lifting: false,
+          gone: false,
+        });
+      }
+    }
+
+    const bagAt = (layer: number, x: number, y: number, except = -1) =>
+      bags.findIndex((b, i) => {
+        if (i === except || b.layer !== layer) return false;
+        const dx = x - b.cx, dy = y - b.cy, c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+        return Math.abs(dx * c + dy * s) <= b.hw && Math.abs(-dx * s + dy * c) <= b.hd;
+      });
+    const coversAbove = (layer: number, x: number, y: number) => {
+      const list: number[] = [];
+      for (let l = layer + 1; l < LAYERS; l++) {
+        const i = bagAt(l, x, y);
+        if (i >= 0) list.push(i);
+      }
+      return list;
+    };
+
+    const lightLength = Math.hypot(0.35, -0.55, 0.76);
+    const light = [0.35 / lightLength, -0.55 / lightLength, 0.76 / lightLength];
+    const shadeOf = (nx: number, ny: number, nz: number) =>
+      0.28 + 0.72 * Math.max(0, nx * light[0] + ny * light[1] + nz * light[2]);
+
+    // Points: position, shade, owner (bag index, -1 pallet, -2 floor) and up
+    // to four bags that hide the point while they sit on the stack.
+    const P = { x: [] as number[], y: [] as number[], z: [] as number[], s: [] as number[], owner: [] as number[], covers: [] as number[][] };
+    const add = (x: number, y: number, z: number, s: number, owner: number, covers: number[] = []) => {
+      P.x.push(x); P.y.push(y); P.z.push(z); P.s.push(s); P.owner.push(owner); P.covers.push(covers);
+    };
+
+    // Distance from a local point to the edge of the sack's rounded footprint.
+    const edgeDistance = (b: Bag, lx: number, ly: number) => {
+      const qx = Math.abs(lx) - (b.hw - CORNER), qy = Math.abs(ly) - (b.hd - CORNER);
+      return CORNER - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0);
+    };
+    // A pillow: upright sides curving into a gently domed top.
+    const topZ = (b: Bag, lx: number, ly: number) => {
+      const q = Math.min(1, Math.max(0, edgeDistance(b, lx, ly) / ROUND));
+      const shoulder = Math.sqrt(1 - (1 - q) * (1 - q));
+      const crown = Math.max(0, 1 - (lx / b.hw) ** 2) * Math.max(0, 1 - (ly / b.hd) ** 2);
+      return b.z0 + b.h * (0.3 + 0.55 * shoulder + 0.15 * crown);
+    };
+    // Points around the rounded footprint, with their outward normals.
+    const outline = (hw: number, hd: number) => {
+      const pts: [number, number, number, number][] = [];
+      const sides: [[number, number], [number, number], [number, number]][] = [
+        [[-hw + CORNER, -hd], [hw - CORNER, -hd], [0, -1]],
+        [[hw, -hd + CORNER], [hw, hd - CORNER], [1, 0]],
+        [[hw - CORNER, hd], [-hw + CORNER, hd], [0, 1]],
+        [[-hw, hd - CORNER], [-hw, -hd + CORNER], [-1, 0]],
+      ];
+      for (const [[x0, y0], [x1, y1], [nx, ny]] of sides) {
+        const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / GRID));
+        for (let j = 0; j < n; j++) pts.push([x0 + ((x1 - x0) * j) / n, y0 + ((y1 - y0) * j) / n, nx, ny]);
+      }
+      const arcs = [[hw - CORNER, -hd + CORNER, -Math.PI / 2], [hw - CORNER, hd - CORNER, 0], [-hw + CORNER, hd - CORNER, Math.PI / 2], [-hw + CORNER, -hd + CORNER, Math.PI]];
+      for (const [cx, cy, a0] of arcs) {
+        const n = Math.max(2, Math.round(((Math.PI / 2) * CORNER) / GRID));
+        for (let j = 0; j < n; j++) {
+          const a = a0 + ((Math.PI / 2) * j) / n;
+          pts.push([cx + CORNER * Math.cos(a), cy + CORNER * Math.sin(a), Math.cos(a), Math.sin(a)]);
+        }
+      }
+      return pts;
+    };
+
+    bags.forEach((b, i) => {
+      const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+      const toWorld = (lx: number, ly: number) => [b.cx + lx * c - ly * s, b.cy + lx * s + ly * c];
+      const nu = Math.floor((2 * b.hw) / GRID), nv = Math.floor((2 * b.hd) / GRID);
+      const u0 = -(nu * GRID) / 2, v0 = -(nv * GRID) / 2;
+      for (let a = 0; a <= nu; a++) {
+        for (let k = 0; k <= nv; k++) {
+          const lx = u0 + a * GRID, ly = v0 + k * GRID;
+          if (edgeDistance(b, lx, ly) < 0.002) continue;
+          const e = 0.003;
+          const dzdx = (topZ(b, lx + e, ly) - topZ(b, lx - e, ly)) / (2 * e);
+          const dzdy = (topZ(b, lx, ly + e) - topZ(b, lx, ly - e)) / (2 * e);
+          const nl = Math.hypot(dzdx, dzdy, 1);
+          const nx = -dzdx / nl, ny = -dzdy / nl, nz = 1 / nl;
+          const [x, y] = toWorld(lx, ly);
+          add(x, y, topZ(b, lx, ly), shadeOf(nx * c - ny * s, nx * s + ny * c, nz), i, coversAbove(b.layer, x, y));
+        }
+      }
+      // The upright sides, hidden while a neighbour in the same layer leans on them.
+      for (const [lx, ly, nx, ny] of outline(b.hw, b.hd)) {
+        const [x, y] = toWorld(lx, ly);
+        const wnx = nx * c - ny * s, wny = nx * s + ny * c;
+        const neighbour = bagAt(b.layer, x + wnx * 0.045, y + wny * 0.045, i);
+        for (const r of [0.2, 0.5, 0.8]) {
+          add(x, y, b.z0 + b.h * 0.3 * r, shadeOf(wnx, wny, 0.1), i, neighbour >= 0 ? [neighbour] : []);
+        }
+      }
+    });
+
+    // The pallet: deck boards on top, blocks between, boards underneath.
+    const palletFace = (len: number, fixed: number, alongX: boolean, sign: number, blocks: number[]) => {
+      for (let t = -len / 2; t <= len / 2 + 1e-6; t += GRID) {
+        const zs = [0.008, 0.026, 0.118, 0.136];
+        if (blocks.some((bc) => Math.abs(t - bc) < 0.07)) for (let z = 0.045; z < 0.105; z += GRID) zs.push(z);
+        for (const z of zs) {
+          add(alongX ? t : fixed, alongX ? fixed : t, z, shadeOf(alongX ? 0 : sign, alongX ? sign : 0, 0), -1);
+        }
+      }
+    };
+    palletFace(1.2, -0.5, true, -1, [-0.53, 0, 0.53]);
+    palletFace(1.2, 0.5, true, 1, [-0.53, 0, 0.53]);
+    palletFace(1.0, -0.6, false, -1, [-0.43, 0, 0.43]);
+    palletFace(1.0, 0.6, false, 1, [-0.43, 0, 0.43]);
+    for (const by of [-0.45, -0.225, 0, 0.225, 0.45]) {
+      for (let x = -0.6; x <= 0.6 + 1e-6; x += GRID) {
+        for (let y = by - 0.045; y <= by + 0.045 + 1e-6; y += GRID) {
+          if (Math.abs(y) <= 0.5) add(x, y, PALLET_H, shadeOf(0, 0, 1), -1, coversAbove(-1, x, y));
+        }
+      }
+    }
+
+    // The floor: a sparse grid that fades out with distance.
+    for (let x = -1.6; x <= 1.6 + 1e-6; x += 0.1) {
+      for (let y = -1.6; y <= 1.6 + 1e-6; y += 0.1) {
+        const r = Math.hypot(x, y);
+        if (r <= 1.6 && (Math.abs(x) >= 0.62 || Math.abs(y) >= 0.52)) add(x, y, 0, 1 - r / 1.6, -2);
+      }
+    }
+
+    const N = P.x.length;
+    const X = Float32Array.from(P.x), Y = Float32Array.from(P.y), Z = Float32Array.from(P.z);
+    const S = Float32Array.from(P.s), OWNER = Int16Array.from(P.owner);
+    const COVERS = new Int16Array(N * 4).fill(-1);
+    P.covers.forEach((list, i) => list.forEach((c, j) => { COVERS[i * 4 + j] = c; }));
+
+    // Which points the camera sees. Changes only when a sack starts to lift or is gone.
+    const VISIBLE = new Uint8Array(N);
+    const refreshVisibility = () => {
+      for (let i = 0; i < N; i++) {
+        const owner = OWNER[i];
+        let seen = owner < 0 || !bags[owner].gone;
+        for (let j = 0; seen && j < 4; j++) {
+          const c = COVERS[i * 4 + j];
+          if (c >= 0 && !bags[c].gone && !bags[c].lifting) seen = false;
+        }
+        VISIBLE[i] = seen ? 1 : 0;
+      }
+    };
+    refreshVisibility();
+
+    // Dots are drawn in batches by opacity, so the fill changes only a few times a frame.
+    const buckets = Array.from({ length: LEVELS * 2 }, () => ({ n: 0, xy: new Float32Array(N * 2) }));
+
+    const view = { yaw: -0.62, pitch: 0.6, dist: 3.5, tz: 0.3 };
+    let width = 0, height = 0, dpr = 1, ink = "";
+    const readInk = () => {
+      ink = `rgb(${getComputedStyle(root).getPropertyValue("--ink").trim()})`;
+    };
+
+    let state: State = "scan", clock = 0, target = -1, picked = 0, sweep = -1;
+    const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+    const smooth = (a: number, b: number, t: number) => {
+      const x = Math.min(1, Math.max(0, (t - a) / (b - a)));
+      return x * x * (3 - 2 * x);
+    };
+
+    // Top layer first, then the side nearest the robot, which stands at +x.
+    const nextTarget = () => {
+      let best = -1;
+      bags.forEach((b, i) => {
+        if (b.gone) return;
+        const o = bags[best];
+        if (!o || b.layer > o.layer || (b.layer === o.layer && (b.cx - o.cx > 0.05 || (Math.abs(b.cx - o.cx) <= 0.05 && b.cy < o.cy)))) best = i;
+      });
+      return best;
+    };
+
+    const fmt = (v: number, digits = 3) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(digits)}`;
+    const showPose = (i: number, dim: boolean) => {
+      const b = bags[i];
+      const yaw = (b.hd > b.hw ? 90 : 0) + (b.yaw * 180) / Math.PI;
+      out.x.textContent = fmt(b.cx);
+      out.y.textContent = fmt(b.cy);
+      out.z.textContent = `${fmt(b.z0 + b.h)} m`;
+      out.yaw.textContent = `${fmt(yaw, 1)}°`;
+      poseEl.style.opacity = dim ? "0.4" : "";
+    };
+
+    const enter = (next: State) => {
+      state = next;
+      clock = 0;
+      if (next === "scan") {
+        target = nextTarget();
+        showPose(target, true);
+        statusEl.textContent = "Scanning the pallet";
+      } else if (next === "select") {
+        target = nextTarget();
+        if (target < 0) return enter("empty");
+        showPose(target, false);
+        statusEl.textContent = `Sack ${picked + 1} of ${bags.length} is next`;
+      } else if (next === "lift") {
+        bags[target].lifting = true;
+        refreshVisibility();
+        statusEl.textContent = `Picking sack ${picked + 1} of ${bags.length}`;
+      } else if (next === "empty") {
+        target = -1;
+        statusEl.textContent = "Pallet empty, restacking";
+        poseEl.style.opacity = "0.4";
+      }
+    };
+
+    let dragging = false;
+    const update = (dt: number) => {
+      clock += dt;
+      if (!dragging) view.yaw += dt * 0.085;
+      if (state === "scan") {
+        sweep = -0.95 + 1.9 * easeInOut(Math.min(1, clock / TIMING.scan));
+        if (clock >= TIMING.scan) {
+          sweep = Infinity;
+          enter("select");
+        }
+      } else if (state === "select") {
+        if (clock >= TIMING.select + TIMING.hold) enter("lift");
+      } else if (state === "lift") {
+        const b = bags[target], p = Math.min(1, clock / TIMING.lift);
+        b.lift = 0.5 * easeInOut(p);
+        b.fade = 1 - smooth(0.45, 1, p);
+        if (p >= 1) {
+          b.gone = true;
+          b.lifting = false;
+          picked++;
+          refreshVisibility();
+          enter("gap");
+        }
+      } else if (state === "gap") {
+        if (clock >= TIMING.gap) enter("select");
+      } else if (clock >= TIMING.empty) {
+        for (const b of bags) Object.assign(b, { gone: false, lifting: false, lift: 0, fade: 1 });
+        refreshVisibility();
+        picked = 0;
+        sweep = -1;
+        enter("scan");
+      }
+    };
+
+    // Perspective projection for an orbiting camera aimed at the stack.
+    let cosYaw = 1, sinYaw = 0, cosPitch = 1, sinPitch = 0, focal = 1;
+    const project = (x: number, y: number, z: number, o: Vec): Vec => {
+      const x1 = x * cosYaw + y * sinYaw, y1 = -x * sinYaw + y * cosYaw, z1 = z - view.tz;
+      const depth = y1 * cosPitch - z1 * sinPitch + view.dist;
+      o[0] = width / 2 + (focal * x1) / depth;
+      o[1] = height / 2 - (focal * (y1 * sinPitch + z1 * cosPitch)) / depth;
+      o[2] = depth;
+      return o;
+    };
+
+    const tmp: Vec = [0, 0, 0];
+    const drawPoints = () => {
+      for (const bucket of buckets) bucket.n = 0;
+      const scanning = state === "scan";
+      for (let i = 0; i < N; i++) {
+        if (!VISIBLE[i] || (scanning && X[i] > sweep)) continue;
+        const owner = OWNER[i];
+        let z = Z[i], alpha, big = 0;
+        if (owner >= 0) {
+          const b = bags[owner];
+          z += b.lift;
+          if (owner === target && !scanning) {
+            alpha = (0.5 + 0.5 * S[i]) * b.fade;
+            big = 1;
+          } else alpha = 0.16 + 0.5 * S[i];
+        } else if (owner === -1) alpha = 0.2 + 0.4 * S[i];
+        else alpha = 0.3 * S[i];
+        // The scan line itself.
+        if (scanning && sweep - X[i] < 0.035) {
+          alpha = 1;
+          big = 1;
+        }
+        project(X[i], Y[i], z, tmp);
+        alpha *= Math.min(1, Math.max(0.3, 1.2 - (tmp[2] - view.dist + 0.9) * 0.42));
+        if (alpha < 0.03) continue;
+        const bucket = buckets[big * LEVELS + Math.min(LEVELS - 1, Math.floor(alpha * LEVELS))];
+        bucket.xy[bucket.n++] = tmp[0];
+        bucket.xy[bucket.n++] = tmp[1];
+      }
+      ctx.fillStyle = ink;
+      buckets.forEach((bucket, index) => {
+        if (!bucket.n) return;
+        const size = index >= LEVELS ? 1.75 : 1.3, half = size / 2;
+        ctx.globalAlpha = ((index % LEVELS) + 0.5) / LEVELS;
+        for (let j = 0; j < bucket.n; j += 2) ctx.fillRect(bucket.xy[j] - half, bucket.xy[j + 1] - half, size, size);
+      });
+      ctx.globalAlpha = 1;
+    };
+
+    // The detection: a 3D box around the sack, the line the gripper comes down
+    // on, and the grasp frame.
+    const drawTarget = () => {
+      if (target < 0 || state === "scan" || state === "gap") return;
+      const b = bags[target];
+      const appear = state === "select" ? easeOut(Math.min(1, clock / TIMING.select)) : 1;
+      const alpha = appear * b.fade;
+      if (alpha <= 0.01) return;
+      const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+      const grow = 1 + 0.22 * (1 - appear), margin = 0.025;
+      const hw = (b.hw + margin) * grow, hd = (b.hd + margin) * grow;
+      const zb = b.z0 - 0.004 + b.lift, zt = b.z0 + b.h + 0.03 + b.lift;
+
+      const corners: { sx: number; sy: number; sz: number; p: Vec }[] = [];
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [0, 1]) {
+        const lx = sx * hw, ly = sy * hd;
+        corners.push({ sx, sy, sz, p: project(b.cx + lx * c - ly * s, b.cy + lx * s + ly * c, sz ? zt : zb, [0, 0, 0]) });
+      }
+      const faint = new Path2D(), firm = new Path2D(), arm = 0.06;
+      for (const a of corners) for (const q of corners) {
+        const dx = a.sx < q.sx, dy = a.sy < q.sy, dz = a.sz < q.sz;
+        if (Number(dx) + Number(dy) + Number(dz) !== 1 || a.sx > q.sx || a.sy > q.sy || a.sz > q.sz) continue;
+        const f = Math.min(0.5, arm / (dx ? 2 * hw : dy ? 2 * hd : zt - zb));
+        faint.moveTo(a.p[0], a.p[1]);
+        faint.lineTo(q.p[0], q.p[1]);
+        for (const [u, w] of [[a.p, q.p], [q.p, a.p]]) {
+          firm.moveTo(u[0], u[1]);
+          firm.lineTo(u[0] + (w[0] - u[0]) * f, u[1] + (w[1] - u[1]) * f);
+        }
+      }
+      ctx.save();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = alpha * 0.22;
+      ctx.stroke(faint);
+      ctx.globalAlpha = alpha;
+      ctx.stroke(firm);
+
+      const top = b.z0 + b.h + b.lift + 0.004;
+      const origin = project(b.cx, b.cy, top, [0, 0, 0]);
+      const above = project(b.cx, b.cy, top + 1.4, [0, 0, 0]);
+      ctx.setLineDash([2, 4]);
+      ctx.globalAlpha = alpha * 0.45;
+      ctx.beginPath();
+      ctx.moveTo(origin[0], origin[1]);
+      ctx.lineTo(above[0], above[1]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // x along the sack's long side, z up.
+      const length = 0.16 * appear;
+      const long = b.hd > b.hw ? [-s, c] : [c, s];
+      const ends = {
+        x: project(b.cx + long[0] * length, b.cy + long[1] * length, top, [0, 0, 0]),
+        y: project(b.cx - long[1] * length, b.cy + long[0] * length, top, [0, 0, 0]),
+        z: project(b.cx, b.cy, top + length, [0, 0, 0]),
+      };
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 1.75;
+      ctx.lineCap = "round";
+      for (const axis of ["z", "y", "x"] as const) {
+        ctx.strokeStyle = AXIS_COLORS[axis];
+        ctx.beginPath();
+        ctx.moveTo(origin[0], origin[1]);
+        ctx.lineTo(ends[axis][0], ends[axis][1]);
+        ctx.stroke();
+      }
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(origin[0], origin[1], 2.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const draw = () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      cosYaw = Math.cos(view.yaw);
+      sinYaw = Math.sin(view.yaw);
+      cosPitch = Math.cos(view.pitch);
+      sinPitch = Math.sin(view.pitch);
+      focal = Math.min(width, height * 1.2) * (width < 520 ? 2.15 : 1.8);
+      drawPoints();
+      drawTarget();
+    };
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      width = rect.width;
+      height = rect.height;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      draw();
+    };
+
+    // Drag to orbit.
+    let lastX = 0, lastY = 0;
+    canvas.addEventListener("pointerdown", (event) => {
+      dragging = true;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+      view.yaw -= (event.clientX - lastX) * 0.008;
+      view.pitch = Math.min(1.25, Math.max(0.18, view.pitch + (event.clientY - lastY) * 0.005));
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (reduceMotion) draw();
+    });
+    const release = () => { dragging = false; };
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", release);
+
+    // Redraw in the new ink when the theme changes.
+    const onTheme = () => {
+      readInk();
+      draw();
+    };
+    const themeObserver = new MutationObserver(onTheme);
+    themeObserver.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    darkScheme.addEventListener("change", onTheme);
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(canvas);
+    readInk();
+
+    let raf = 0, last = 0, visible = true;
+    const loop = (now: number) => {
+      update(last ? Math.min(0.05, (now - last) / 1000) : 0);
+      last = now;
+      draw();
+      raf = visible ? requestAnimationFrame(loop) : 0;
+    };
+    // Stop drawing while the scene is scrolled out of view.
+    const visibilityObserver = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && !raf && !reduceMotion) {
+        last = 0;
+        raf = requestAnimationFrame(loop);
+      }
+    });
+
+    if (reduceMotion) {
+      // One still frame with the first pick selected.
+      sweep = Infinity;
+      enter("select");
+      clock = TIMING.select;
+    } else {
+      enter("scan");
+      visibilityObserver.observe(canvas);
+    }
+    resize();
+
+    return () => {
+      cancelAnimationFrame(raf);
+      themeObserver.disconnect();
+      resizeObserver.disconnect();
+      visibilityObserver.disconnect();
+      darkScheme.removeEventListener("change", onTheme);
+    };
+  }
+
+  // The client router swaps pages without reloading scripts, so start the
+  // scene on every page load and stop the previous one.
+  let stopScene: (() => void) | undefined;
+  document.addEventListener("astro:page-load", () => {
+    stopScene?.();
+    const scene = document.querySelector<HTMLElement>("[data-pallet-scene]");
+    stopScene = scene ? startScene(scene) : undefined;
+  });
+</script>

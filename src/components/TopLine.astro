@@ -28,7 +28,7 @@ const crumbs: Crumb[] = home
   : [{ label: "warre snaet", href: basePath }, ...trail];
 ---
 
-<div {...stylex.attrs(portfolioStyles.topline, portfolioStyles.column)}>
+<div {...stylex.attrs(portfolioStyles.topline)}>
   <nav aria-label="Site">
     <ol {...stylex.attrs(portfolioStyles.trail)}>
       {crumbs.map((crumb, index) => (
