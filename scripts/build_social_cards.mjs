@@ -26,40 +26,10 @@ const cards = [
     detail: "Rust and Rune · Raft consensus · SQLite replication",
   },
   {
-    slug: "aws-fargate-vault",
-    trail: ["work", "aws fargate vault"],
-    title: ["AWS Fargate with", "Vault identity"],
-    detail: "Terraform · private workloads · IAM · secrets delivery",
-  },
-  {
-    slug: "azure-mlops",
-    trail: ["work", "azure mlops"],
-    title: ["Azure ML lifecycle"],
-    detail: "Training · registry · inference · deployment verification",
-  },
-  {
-    slug: "dataset-query",
-    trail: ["work", "dataset query"],
-    title: ["Dataset query", "system"],
-    detail: "Python · TCP sockets · PySide6 · PostgreSQL",
-  },
-  {
-    slug: "financial-agent",
-    trail: ["work", "financial agent"],
-    title: ["Financial AI agent"],
-    detail: "FastAPI · MCP · RAG · PostgreSQL · Ollama",
-  },
-  {
     slug: "medical-imaging",
     trail: ["work", "medical imaging"],
     title: ["Medical imaging", "pipeline"],
     detail: "Python · DICOM · OCR · PyTorch GPU ECC · review tooling",
-  },
-  {
-    slug: "xpo-chatbot",
-    trail: ["work", "xpo chatbot"],
-    title: ["Event chatbot for", "Kortrijk Xpo"],
-    detail: ".NET · Azure OpenAI · Cosmos DB · Python ingestion",
   },
   {
     slug: "cv",

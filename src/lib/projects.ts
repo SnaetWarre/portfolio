@@ -31,40 +31,10 @@ export const experience: Project[] = [
 
 export const selectedWork: Project[] = [
   {
-    title: "AWS Fargate and Vault workload identity",
-    context: "Terraform on AWS",
-    href: `${basePath}work/aws-fargate-vault.html`,
-    description: "Terraform for private ECS Fargate tasks behind a public ALB, with subnets in two availability zones. In Vault mode, a Vault Agent sidecar logs in to an external Vault with the task's IAM role and hands the app the one secret it may read. It also sets up CloudWatch logs, CPU autoscaling from 1 to 3 tasks, and a deploy circuit breaker that rolls back. CI tests three plan variants against mocked providers and never deploys.",
-  },
-  {
-    title: "Financial AI agent",
-    context: "school project, team of two",
-    href: `${basePath}work/financial-agent.html`,
-    description: "A chat app for a simulated investment portfolio, made of six containers. A streaming FastAPI backend sorts messages into questions and trade commands. Questions go through RAG on ChromaDB, and trades go through eight MCP tools and need a confirmation. It uses PostgreSQL, a React frontend, and Qwen2.5 running locally through Ollama. I did the backend architecture, orchestration, persistence, containers and tests, and most of the frontend integration.",
-  },
-  {
-    title: "Azure ML lifecycle",
-    context: "solo MLOps coursework",
-    href: `${basePath}work/azure-mlops.html`,
-    description: "A CNN that sorts photos into 15 kinds of sports ball. An Azure ML pipeline prepares each class in a parallel job, splits the data, trains the model and registers it. GitHub Actions sets up Azure, runs the pipeline, serves the model with FastAPI in Docker, checks it with a test prediction, and deletes the Azure resources afterwards.",
-  },
-  {
     title: "Semi-supervised learning in Rust",
     context: "bachelor research, Rust and Burn",
     href: `${basePath}blog/blog.html`,
     description: "A small CNN in Rust that classifies 38 plant diseases, trained with only 20% of the images labeled. Pseudo-labeling on the rest raised test accuracy from 86.06% to 94.90%. The release binary is about 26 MB and runs offline, and the model takes about 80 ms per image on an iPhone 12.",
-  },
-  {
-    title: "Event chatbot for Kortrijk Xpo",
-    context: "school team project, lead developer",
-    href: `${basePath}work/xpo-chatbot.html`,
-    description: "A RAG chatbot for three trade fairs, built by a team of four for an outside client. I wrote most of it. A Scrapy pipeline collects the event websites. A .NET API embeds the content with Azure OpenAI, stores it in Cosmos DB, ranks it by cosine similarity, and answers with GPT-4. A Next.js dashboard shows the analytics.",
-  },
-  {
-    title: "Dataset query system",
-    context: "Python client-server app",
-    href: `${basePath}work/dataset-query.html`,
-    description: "Users log in and query a dataset of Los Angeles arrests through a PySide6 desktop app. The server handles each client in its own thread over TCP and runs the pandas queries in a worker pool. A separate server window shows who is connected and what they query, and can message one client or all of them.",
   },
 ];
 

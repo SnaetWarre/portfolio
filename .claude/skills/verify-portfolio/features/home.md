@@ -21,7 +21,7 @@ Preconditions: the baseline in the README.
 
 - **Layout.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home --pages "",obsidian.html --widths 1920,1280,900,390 --schemes light,dark --full`. Every line reads `ok`. In the PNGs the column stays 26rem wide at the left, the theme button sits at the right end of the top line, and no intro line wraps on desktop.
 - **Copy email.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home-copy --pages "" --widths 1280 --eval "(async () => { document.querySelector('[data-copy-email]').click(); await new Promise(r => setTimeout(r, 400)); const n = document.querySelector('#copy-notification'); return { toast: n.textContent, hidden: n.hidden, clipboard: await navigator.clipboard.readText() }; })()"`. The result shows `toast: "Copied warresnaet@icloud.com"`, `hidden: false`, and the same address in the clipboard.
-- **Open a project.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home-nav --pages "" --widths 1280 --eval "document.querySelector('a[href\$=\"work/financial-agent.html\"]').click()"`. The output shows `now at .../work/financial-agent.html` and the PNG shows that page with its styles.
+- **Open a project.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home-nav --pages "" --widths 1280 --eval "document.querySelector('a[href\$=\"work/medical-imaging.html\"]').click()"`. The output shows `now at .../work/medical-imaging.html` and the PNG shows that page with its styles.
 
 ## Gotchas
 

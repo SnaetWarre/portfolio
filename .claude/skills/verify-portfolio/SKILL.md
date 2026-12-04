@@ -41,7 +41,7 @@ $S/check.mjs http://127.0.0.1:4399/portfolio/ /tmp/verify-portfolio/evidence/$(d
 
 Useful flags:
 
-- `--pages "",work/financial-agent.html,cv.html` checks only these paths. `""` is the home page.
+- `--pages "",work/medical-imaging.html,cv.html` checks only these paths. `""` is the home page.
 - `--widths 1920,1280,900,390` sets the window widths. 860 px is the breakpoint where layouts switch to one column, so 900 and 390 cover both sides of it.
 - `--schemes light,dark` covers both themes.
 - `--full` captures the whole page instead of the first screen. Use it to look at sections further down.
@@ -66,7 +66,7 @@ A clean report is not the whole proof. Open the PNGs of the pages you changed an
 
 ## Evidence
 
-Put every run in `/tmp/verify-portfolio/evidence/<name>/`. A run directory holds the PNGs (`work_financial-agent__1920-light.png`) and `report.json`, which lists every page, width, scheme, final URL and problem. For a fix, keep a `before` run and an `after` run and compare the same file names.
+Put every run in `/tmp/verify-portfolio/evidence/<name>/`. A run directory holds the PNGs (`work_medical-imaging__1920-light.png`) and `report.json`, which lists every page, width, scheme, final URL and problem. For a fix, keep a `before` run and an `after` run and compare the same file names.
 
 Proof standards:
 
