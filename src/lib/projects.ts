@@ -40,6 +40,12 @@ export const selectedWork: Project[] = [
 
 export const writing: Project[] = [
   {
+    title: "Proving my race timing app's Raft code in Bend",
+    context: "blog post",
+    href: `${basePath}blog/proving-raft-in-bend.html`,
+    description: "Modeling Apolloon's Rust Raft code in Bend 2, proving nine safety laws over every reachable state, and fixing the two live locking bugs that came out of it.",
+  },
+  {
     title: "Raft on three laptops at a 24-hour relay race",
     context: "blog post",
     href: `${basePath}blog/raft-24-hour-race.html`,
