@@ -1,0 +1,60 @@
+---
+import { Code } from "astro:components";
+import * as stylex from "@stylexjs/stylex";
+import { blogStyles } from "../styles/blogStyles";
+
+interface Props {
+  code: string;
+  lang?: "rust" | "bend" | "text";
+}
+
+const { code, lang = "text" } = Astro.props;
+
+// CSS variables follow both the system theme and the site's explicit toggle.
+// Astro runs Shiki at build time; no highlighter is sent to the browser.
+const theme = {
+  name: "portfolio",
+  colors: {
+    "editor.background": "rgb(var(--surface))",
+    "editor.foreground": "rgb(var(--ink))",
+  },
+  tokenColors: [
+    { scope: ["keyword", "storage"], settings: { foreground: "rgb(var(--accent))" } },
+    { scope: ["entity.name", "support.function", "support.type"], settings: { foreground: "rgb(var(--ink))" } },
+    { scope: ["comment", "punctuation", "keyword.operator"], settings: { foreground: "rgb(var(--muted))" } },
+  ],
+};
+
+// The article uses Bend 2's law syntax, which is not a bundled Shiki language.
+const bend = {
+  name: "bend",
+  scopeName: "source.bend",
+  repository: {},
+  patterns: [
+    { name: "comment.line.double-slash.bend", match: "//.*$" },
+    { name: "string.quoted.double.bend", begin: '"', end: '"', patterns: [{ match: '\\\\.', name: "constant.character.escape.bend" }] },
+    { name: "keyword.control.bend", match: "\\b(law|for)\\b" },
+    { name: "entity.name.type.bend", match: "\\b[A-Z][A-Za-z0-9_]*\\b" },
+    { name: "entity.name.function.bend", match: "\\b[a-z_][A-Za-z0-9_]*(?=\\()" },
+    { name: "punctuation.bend", match: "[.:,<>+()]" },
+  ],
+};
+---
+
+<Code
+  {...stylex.attrs(blogStyles.monospace, blogStyles.codeBlock)}
+  code={code}
+  lang={lang === "bend" ? bend : lang}
+  theme={theme}
+  tabindex="0"
+  transformers={[{
+    code(node) {
+      Object.assign(node.properties, stylex.attrs(blogStyles.monospace, blogStyles.inlineCode, blogStyles.codeInsideBlock));
+    },
+    span(node) {
+      if (String(node.properties.style).includes("rgb(var(--accent))")) {
+        node.properties.style += ";font-weight:500";
+      }
+    },
+  }]}
+/>

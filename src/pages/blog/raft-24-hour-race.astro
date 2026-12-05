@@ -8,6 +8,7 @@ import PageEnd from "../../components/PageEnd.astro";
 import { absoluteUrl, breadcrumbs, gitDates, person, personId, website, websiteId } from "../../lib/site";
 import SiteIcons from "../../components/SiteIcons.astro";
 import FontPreload from "../../components/FontPreload.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
 import SocialMetadata from "../../components/SocialMetadata.astro";
 import * as stylex from "@stylexjs/stylex";
 import StyleXDevStyles from "../../components/StyleXDevStyles.astro";
@@ -69,6 +70,10 @@ const link = stylex.attrs(portfolioStyles.link, blogStyles.articleLink);
 const statItem = stylex.attrs(blogStyles.statisticItem);
 const statNumber = stylex.attrs(blogStyles.statisticNumber);
 const statLabel = stylex.attrs(blogStyles.statisticLabel);
+
+const replicationSnippet = `screen ──► own laptop ──► leader ──► other laptops
+                            │            │
+                            ◄── stored ──┘   (committed once 2 of 3 hold it)`;
 ---
 
 <!doctype html>
@@ -212,9 +217,7 @@ const statLabel = stylex.attrs(blogStyles.statisticLabel);
                         <li {...item}><strong>Leader step-down.</strong> A leader that loses quorum for 1.5 seconds steps down automatically, preventing an isolated laptop from silently recording laps nobody else sees.</li>
                     </ul>
                     <p {...p}>Any station can submit a change; its local laptop forwards it to the current leader:</p>
-                    <pre {...stylex.attrs(blogStyles.monospace, blogStyles.codeBlock)}><code {...stylex.attrs(blogStyles.monospace, blogStyles.inlineCode, blogStyles.codeInsideBlock)}>screen ──► own laptop ──► leader ──► other laptops
-                            │            │
-                            ◄── stored ──┘   (committed once 2 of 3 hold it)</code></pre>
+                    <CodeBlock code={replicationSnippet} lang="text" />
                     <p {...p}>
                         If the leader dies mid-request, the client retries against the next leader. Every mutation
                         carries a unique request ID whose result is cached alongside the log, so retries are strictly
