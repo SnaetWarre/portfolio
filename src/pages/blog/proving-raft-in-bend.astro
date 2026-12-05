@@ -8,6 +8,7 @@ import PageEnd from "../../components/PageEnd.astro";
 import { absoluteUrl, breadcrumbs, gitDates, person, personId, website, websiteId } from "../../lib/site";
 import SiteIcons from "../../components/SiteIcons.astro";
 import FontPreload from "../../components/FontPreload.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
 import SocialMetadata from "../../components/SocialMetadata.astro";
 import * as stylex from "@stylexjs/stylex";
 import StyleXDevStyles from "../../components/StyleXDevStyles.astro";
@@ -84,8 +85,6 @@ const h3 = stylex.attrs(blogStyles.articleSubheading);
 const list = stylex.attrs(blogStyles.articleList);
 const item = stylex.attrs(blogStyles.articleListItem);
 const code = stylex.attrs(blogStyles.monospace, blogStyles.inlineCode);
-const pre = stylex.attrs(blogStyles.monospace, blogStyles.codeBlock);
-const codeBlock = stylex.attrs(blogStyles.monospace, blogStyles.inlineCode, blogStyles.codeInsideBlock);
 const link = stylex.attrs(portfolioStyles.link, blogStyles.articleLink);
 const statItem = stylex.attrs(blogStyles.statisticItem);
 const statNumber = stylex.attrs(blogStyles.statisticNumber);
@@ -192,7 +191,7 @@ const statLabel = stylex.attrs(blogStyles.statisticLabel);
                     <p {...p}>
                         Here is law 6 as written in <code {...code}>LAWS.bend</code>:
                     </p>
-                    <pre {...pre}><code {...codeBlock} set:text={lawSnippet} /></pre>
+                    <CodeBlock code={lawSnippet} lang="bend" />
                     <p {...p}>
                         The <code {...code}>for</code> lines quantify over every state <code {...code}>s</code>, every
                         proof <code {...code}>r</code> that <code {...code}>s</code> is reachable from the initial
@@ -274,7 +273,7 @@ const statLabel = stylex.attrs(blogStyles.statisticLabel);
                         and keeps the lock until the write finishes. That matches the model's atomic step, so laws 7
                         and 8 cover it. Every leader-only write goes through one helper:
                     </p>
-                    <pre {...pre}><code {...codeBlock} set:text={rustFixSnippet} /></pre>
+                    <CodeBlock code={rustFixSnippet} lang="rust" />
                     <p {...p}>
                         The loop acquires the raft lock, checks the role, and tries to lock the database without
                         blocking. If the database is busy, it drops the raft lock first, waits for the database lock to

@@ -9,6 +9,7 @@ import PageEnd from "../../components/PageEnd.astro";
 import { absoluteUrl, breadcrumbs, gitDates, person, personId, website, websiteId } from "../../lib/site";
 import SiteIcons from "../../components/SiteIcons.astro";
 import FontPreload from "../../components/FontPreload.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
 import SocialMetadata from "../../components/SocialMetadata.astro";
 import * as stylex from "@stylexjs/stylex";
 import StyleXDevStyles from "../../components/StyleXDevStyles.astro";
@@ -59,6 +60,47 @@ const structuredData = [
     person,
     website,
 ];
+
+const architectureSnippet = `Input: [B, 3, 128, 128]
+
+Conv2d(3, 32, 3x3, pad=same)   -> BatchNorm -> ReLU -> MaxPool(2x2)
+Conv2d(32, 64, 3x3, pad=same)  -> BatchNorm -> ReLU -> MaxPool(2x2)
+Conv2d(64, 128, 3x3, pad=same) -> BatchNorm -> ReLU -> MaxPool(2x2)
+Conv2d(128, 256, 3x3, pad=same)-> BatchNorm -> ReLU -> MaxPool(2x2)
+
+AdaptiveAvgPool2d(1x1) -> Flatten
+Linear(256, 256) -> ReLU -> Dropout(0.3)
+Linear(256, 38)
+
+Output: [B, 38] logits`;
+
+const modelSnippet = `#[derive(Module, Debug)]
+pub struct PlantClassifier<B: Backend> {
+    conv1: Conv2d<B>,
+    bn1: BatchNorm<B, 2>,
+    conv2: Conv2d<B>,
+    bn2: BatchNorm<B, 2>,
+    conv3: Conv2d<B>,
+    bn3: BatchNorm<B, 2>,
+    conv4: Conv2d<B>,
+    bn4: BatchNorm<B, 2>,
+    fc1: Linear<B>,
+    fc2: Linear<B>,
+}`;
+
+const datasetSnippet = `Total dataset (~87K images)
+  |-- Test set:       10% (~8.7K)   -- never seen during training
+  |-- Validation set: 10% (~8.7K)   -- for monitoring and early stopping
+  |-- Labeled pool:   20% (~17.4K)  -- used for supervised training
+  |-- Stream pool:    60% (~52.2K)  -- unlabeled, used for SSL`;
+
+const traitSnippet = `pub trait IncrementalLearner<B: Backend> {
+    fn learn_incremental(
+        &mut self,
+        new_data: &[DataPoint],
+        config: &IncrementalConfig,
+    ) -> IncrementalResult;
+}`;
 ---
 
 <!doctype html>
@@ -262,18 +304,7 @@ const structuredData = [
                         blocks and about 460,000 parameters:
                     </p>
 
-                    <pre {...stylex.attrs(blogStyles.monospace, blogStyles.codeBlock)}><code {...stylex.attrs(blogStyles.monospace, blogStyles.inlineCode, blogStyles.codeInsideBlock)}>Input: [B, 3, 128, 128]
-
-Conv2d(3, 32, 3x3, pad=same)   -> BatchNorm -> ReLU -> MaxPool(2x2)
-Conv2d(32, 64, 3x3, pad=same)  -> BatchNorm -> ReLU -> MaxPool(2x2)
-Conv2d(64, 128, 3x3, pad=same) -> BatchNorm -> ReLU -> MaxPool(2x2)
-Conv2d(128, 256, 3x3, pad=same)-> BatchNorm -> ReLU -> MaxPool(2x2)
-
-AdaptiveAvgPool2d(1x1) -> Flatten
-Linear(256, 256) -> ReLU -> Dropout(0.3)
-Linear(256, 38)
-
-Output: [B, 38] logits</code></pre>
+                    <CodeBlock code={architectureSnippet} lang="text" />
 
                     <p {...stylex.attrs(blogStyles.articleParagraph)}>
                         Inputs are 128x128 RGB images, normalized with the
@@ -288,19 +319,7 @@ Output: [B, 38] logits</code></pre>
                         or wgpu without any duplicated code:
                     </p>
 
-                    <pre {...stylex.attrs(blogStyles.monospace, blogStyles.codeBlock)}><code {...stylex.attrs(blogStyles.monospace, blogStyles.inlineCode, blogStyles.codeInsideBlock)}>#[derive(Module, Debug)]
-pub struct PlantClassifier&lt;B: Backend&gt; &lbrace;
-    conv1: Conv2d&lt;B&gt;,
-    bn1: BatchNorm&lt;B, 2&gt;,
-    conv2: Conv2d&lt;B&gt;,
-    bn2: BatchNorm&lt;B, 2&gt;,
-    conv3: Conv2d&lt;B&gt;,
-    bn3: BatchNorm&lt;B, 2&gt;,
-    conv4: Conv2d&lt;B&gt;,
-    bn4: BatchNorm&lt;B, 2&gt;,
-    fc1: Linear&lt;B&gt;,
-    fc2: Linear&lt;B&gt;,
-&rbrace;</code></pre>
+                    <CodeBlock code={modelSnippet} lang="rust" />
 
 
                     <h2 {...stylex.attrs(blogStyles.articleSectionHeading)} id="pipeline">The semi-supervised pipeline</h2>
@@ -319,11 +338,7 @@ pub struct PlantClassifier&lt;B: Backend&gt; &lbrace;
                         stratification:
                     </p>
 
-                    <pre {...stylex.attrs(blogStyles.monospace, blogStyles.codeBlock)}><code {...stylex.attrs(blogStyles.monospace, blogStyles.inlineCode, blogStyles.codeInsideBlock)}>Total dataset (~87K images)
-  |-- Test set:       10% (~8.7K)   -- never seen during training
-  |-- Validation set: 10% (~8.7K)   -- for monitoring and early stopping
-  |-- Labeled pool:   20% (~17.4K)  -- used for supervised training
-  |-- Stream pool:    60% (~52.2K)  -- unlabeled, used for SSL</code></pre>
+                    <CodeBlock code={datasetSnippet} lang="text" />
 
                     <h3 {...stylex.attrs(blogStyles.articleSubheading)}>Pseudo-labeling</h3>
 
@@ -696,13 +711,7 @@ pub struct PlantClassifier&lt;B: Backend&gt; &lbrace;
                         same generic Rust trait:
                     </p>
 
-                    <pre {...stylex.attrs(blogStyles.monospace, blogStyles.codeBlock)}><code {...stylex.attrs(blogStyles.monospace, blogStyles.inlineCode, blogStyles.codeInsideBlock)}>pub trait IncrementalLearner&lt;B: Backend&gt; &lbrace;
-    fn learn_incremental(
-        &amp;mut self,
-        new_data: &amp;[DataPoint],
-        config: &amp;IncrementalConfig,
-    ) -&gt; IncrementalResult;
-&rbrace;</code></pre>
+                    <CodeBlock code={traitSnippet} lang="rust" />
 
                     <div {...stylex.attrs(blogStyles.monospace, blogStyles.methodsGrid)}>
                         <div {...stylex.attrs(blogStyles.methodCard)}>
