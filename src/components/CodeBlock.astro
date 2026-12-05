@@ -29,6 +29,7 @@ const theme = {
 const bend = {
   name: "bend",
   scopeName: "source.bend",
+  repository: {},
   patterns: [
     { name: "comment.line.double-slash.bend", match: "//.*$" },
     { name: "string.quoted.double.bend", begin: '"', end: '"', patterns: [{ match: '\\\\.', name: "constant.character.escape.bend" }] },
