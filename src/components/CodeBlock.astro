@@ -16,7 +16,7 @@ const theme = {
   name: "portfolio",
   colors: {
     "editor.background": "rgb(var(--surface))",
-    "editor.foreground": "rgb(var(--text))",
+    "editor.foreground": "rgb(var(--ink))",
   },
   tokenColors: [
     { scope: ["keyword", "storage"], settings: { foreground: "rgb(var(--accent))" } },
@@ -46,7 +46,6 @@ const bend = {
   code={code}
   lang={lang === "bend" ? bend : lang}
   theme={theme}
-  data-language={lang}
   tabindex="0"
   transformers={[{
     code(node) {
