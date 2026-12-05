@@ -1,0 +1,335 @@
+---
+import { basePath } from "../../lib/paths";
+import ThemeSetup from "../../components/ThemeSetup.astro";
+import TopLine from "../../components/TopLine.astro";
+import ExternalLinks from "../../components/ExternalLinks.astro";
+import StructuredData from "../../components/StructuredData.astro";
+import PageEnd from "../../components/PageEnd.astro";
+import { absoluteUrl, breadcrumbs, gitDates, person, personId, website, websiteId } from "../../lib/site";
+import SiteIcons from "../../components/SiteIcons.astro";
+import FontPreload from "../../components/FontPreload.astro";
+import SocialMetadata from "../../components/SocialMetadata.astro";
+import * as stylex from "@stylexjs/stylex";
+import StyleXDevStyles from "../../components/StyleXDevStyles.astro";
+import { blogStyles } from "../../styles/blogStyles";
+import { portfolioStyles } from "../../styles/portfolioStyles";
+import "../../styles/reset.css";
+
+const headline = "Proving my race timing app's Raft code in Bend";
+const title = `${headline} | Warre Snaet`;
+const description = "Modeling Apolloon's Rust Raft implementation in Bend 2, proving nine laws across every reachable state, and fixing the two live locking bugs the proof exposed.";
+const canonical = absoluteUrl("blog/proving-raft-in-bend.html");
+const repository = "https://github.com/SnaetWarre/Apolloon24Hr";
+// Mirrors the article's main headings, in reading order, for the contents list.
+const sections = [
+    { id: "model-and-laws", title: "The model and the nine laws" },
+    { id: "teeth", title: "Checking that the laws have teeth" },
+    { id: "live-bugs", title: "The two live bugs" },
+    { id: "fix", title: "The fix and the lock trade-off" },
+    { id: "limits", title: "What the proof does not cover" },
+];
+const dates = gitDates("src/pages/blog/proving-raft-in-bend.astro");
+const structuredData = [
+    {
+        "@type": "TechArticle",
+        "@id": `${canonical}#article`,
+        url: canonical,
+        mainEntityOfPage: canonical,
+        headline,
+        description,
+        image: absoluteUrl("social/apolloon.png"),
+        inLanguage: "en",
+        genre: "Distributed systems",
+        keywords: "Raft, Bend 2, BendTT, formal verification, proof checker, Rust, consensus",
+        author: { "@id": personId },
+        publisher: { "@id": personId },
+        isPartOf: { "@id": websiteId },
+        datePublished: "2026-12-05",
+        dateModified: dates?.modified ?? "2026-12-05",
+    },
+    breadcrumbs([
+        { name: "Warre Snaet", path: "" },
+        { name: headline, path: "blog/proving-raft-in-bend.html" },
+    ]),
+    person,
+    website,
+];
+
+const lawSnippet = `law one_leader_per_term:
+  for +s: M.St
+  for r: M.Reach<s>
+  for i: Nat
+  for j: Nat
+  S.T(S.same_leader(S.nth_leader(S.leaders(s), i), S.nth_leader(S.leaders(s), j)))`;
+
+const rustFixSnippet = `pub(super) fn lead_db(&self) -> Option<(MutexGuard<'_, State>, MutexGuard<'_, Db>)> {
+    loop {
+        let st = self.raft.lock().unwrap();
+        if st.role != Role::Leader {
+            return None;
+        }
+        match self.db.try_lock() {
+            Ok(db) => return Some((st, db)),
+            Err(TryLockError::WouldBlock) => {}
+            Err(poisoned) => panic!("{poisoned}"),
+        }
+        drop(st);
+        drop(self.db.lock().unwrap());
+    }
+}`;
+
+const p = stylex.attrs(blogStyles.articleParagraph);
+const h2 = stylex.attrs(blogStyles.articleSectionHeading);
+const h3 = stylex.attrs(blogStyles.articleSubheading);
+const list = stylex.attrs(blogStyles.articleList);
+const item = stylex.attrs(blogStyles.articleListItem);
+const code = stylex.attrs(blogStyles.monospace, blogStyles.inlineCode);
+const pre = stylex.attrs(blogStyles.monospace, blogStyles.codeBlock);
+const codeBlock = stylex.attrs(blogStyles.monospace, blogStyles.inlineCode, blogStyles.codeInsideBlock);
+const link = stylex.attrs(portfolioStyles.link, blogStyles.articleLink);
+const statItem = stylex.attrs(blogStyles.statisticItem);
+const statNumber = stylex.attrs(blogStyles.statisticNumber);
+const statLabel = stylex.attrs(blogStyles.statisticLabel);
+---
+
+<!doctype html>
+<html transition:animate="none" lang="en" {...stylex.attrs(portfolioStyles.document, blogStyles.document)}>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <FontPreload />
+        <SiteIcons />
+        <ThemeSetup />
+        <title>{title}</title>
+
+        <meta name="keywords" content="Raft, Bend 2, BendTT, Lean, formal verification, proof checker, Rust, consensus, distributed systems" />
+        <meta name="author" content="Warre Snaet" />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+        <SocialMetadata
+            {title}
+            {description}
+            {canonical}
+            type="article"
+            imagePath="social/apolloon.png"
+            imageAlt="Proving my race timing app's Raft code in Bend, an engineering article by Warre Snaet"
+        />
+
+        <StructuredData graph={structuredData} />
+
+        <StyleXDevStyles />
+    </head>
+    <body {...stylex.attrs(portfolioStyles.body)}>
+        <a {...stylex.attrs(portfolioStyles.link, portfolioStyles.skipLink, blogStyles.skipLink)} href="#article">Skip to article</a>
+
+        <div {...stylex.attrs(portfolioStyles.page)}>
+        <TopLine trail={[{ label: "writing", href: `${basePath}#writing` }, { label: "proving raft in bend" }]} />
+
+        <main {...stylex.attrs(portfolioStyles.column)} id="article" tabindex="-1">
+            <article>
+                <header {...stylex.attrs(blogStyles.blogHeader)}>
+                    <h1 {...stylex.attrs(blogStyles.title)}>{headline}</h1>
+                    <p {...stylex.attrs(blogStyles.metadata)}>
+                        <span>Dec 5, 2026</span>
+                        <span>Raft, Bend 2, formal verification, Rust</span>
+                    </p>
+                </header>
+
+                <div {...stylex.attrs(blogStyles.articleContent)}>
+                    <div {...stylex.attrs(blogStyles.statisticGrid)}>
+                        <div {...statItem}><span {...statNumber}>~1,260</span><span {...statLabel}>Lines in the Bend model</span></div>
+                        <div {...statItem}><span {...statNumber}>~11,000</span><span {...statLabel}>Lines of proof lemmas</span></div>
+                        <div {...statItem}><span {...statNumber}>9</span><span {...statLabel}>Laws proved for all states</span></div>
+                        <div {...statItem}><span {...statNumber}>2</span><span {...statLabel}>Live bugs found</span></div>
+                    </div>
+
+                    <p {...p}>
+                        Apolloon is the timing app I built for a 24-hour relay race. Three laptops at the track run it
+                        together. Each lap, recorded as a press on the Timing laptop, is stored on a majority of the
+                        three laptops before it counts, so one laptop dying loses nothing. They agree using Raft, and
+                        the app is written in Rust.
+                    </p>
+                    <p {...p}>
+                        Tests only check the schedules you think to write. I wanted a stronger check on the consensus
+                        logic, so I modeled the Raft code in Bend 2, a language with a proof checker, and proved nine
+                        safety laws for every reachable state. That process turned up two live bugs in the Rust code,
+                        both caused by the same locking mistake.
+                    </p>
+
+                    <nav {...stylex.attrs(blogStyles.contents)} aria-labelledby="contents-title">
+                        <h2 {...stylex.attrs(blogStyles.contentsHeading)} id="contents-title">Contents</h2>
+                        <ol {...stylex.attrs(blogStyles.contentsList)} role="list">
+                            {sections.map((section) => (
+                                <li><a {...stylex.attrs(portfolioStyles.link, blogStyles.contentsLink)} href={`#${section.id}`}>{section.title}</a></li>
+                            ))}
+                        </ol>
+                    </nav>
+
+                    <h2 {...h2} id="model-and-laws">The model and the nine laws</h2>
+                    <p {...p}>
+                        If you have never used a proof checker, the setup is simpler than it sounds. Instead of running
+                        the program on sample inputs, you write down a model of the system's states and transitions,
+                        state a law that must always hold, and write a proof that every valid transition preserves that
+                        law. The checker verifies each step of your argument. If a step does not follow from the
+                        previous ones, it rejects the file.
+                    </p>
+                    <p {...p}>
+                        I wrote the model in Bend 2 so that it follows the Rust code function by function: vote
+                        handling, elections with pre-votes, appending entries, committing, and the write path. The
+                        model itself is about 1,260 lines. The proofs take about 11,000 lines of lemmas.
+                    </p>
+                    <p {...p}>I stated nine laws and proved each one for every reachable state:</p>
+                    <ol {...list}>
+                        <li {...item}>A laptop's term never goes down.</li>
+                        <li {...item}>A laptop never votes for two candidates in one term.</li>
+                        <li {...item}>A pre-vote changes nothing on disk.</li>
+                        <li {...item}>A vote only goes to a candidate whose log is up to date.</li>
+                        <li {...item}>A leader only commits an entry from its own term.</li>
+                        <li {...item}>At most one leader per term.</li>
+                        <li {...item}>Log matching: two logs with the same entry term at the same position are identical up to there.</li>
+                        <li {...item}>No committed entry is ever lost: every later leader holds it.</li>
+                        <li {...item}>No lap is counted twice.</li>
+                    </ol>
+                    <p {...p}>
+                        Here is law 6 as written in <code {...code}>LAWS.bend</code>:
+                    </p>
+                    <pre {...pre}><code {...codeBlock} set:text={lawSnippet} /></pre>
+                    <p {...p}>
+                        The <code {...code}>for</code> lines quantify over every state <code {...code}>s</code>, every
+                        proof <code {...code}>r</code> that <code {...code}>s</code> is reachable from the initial
+                        state, and any two indices <code {...code}>i</code> and <code {...code}>j</code> into the list
+                        of leaders in <code {...code}>s</code>. The final line asserts that those two leaders are the
+                        same one.
+                    </p>
+                    <p {...p}>
+                        Running <code {...code}>bend PROOF.bend --verdict</code> prints{" "}
+                        <code {...code}>ALL PROOFS CHECK</code> in a few seconds. Verdict mode re-checks the entire
+                        proof with BendTT, a small kernel that has a proof in Lean that it never accepts a proof of a
+                        false statement. Nothing in the proof uses unchecked shortcuts.
+                    </p>
+
+                    <h2 {...h2} id="teeth">Checking that the laws have teeth</h2>
+                    <p {...p}>
+                        A green proof run does not mean much if the laws are stated so loosely that broken code still
+                        passes. To test whether the nine laws actually catch consensus failures, I put two old bugs
+                        back into copies of the model. Both had been fixed earlier in Apolloon. In both cases, the
+                        checker proved specific laws false.
+                    </p>
+                    <ul {...list}>
+                        <li {...item}>
+                            <strong>Unpersisted votes still counted.</strong> If a laptop counted its vote even when
+                            writing it to disk failed, law 2 and law 6 broke. The checker produced a trace where one
+                            laptop votes for two candidates in term 1 and both lead.
+                        </li>
+                        <li {...item}>
+                            <strong>Committing an earlier term's entry directly.</strong> If a leader committed an entry
+                            from an earlier term as soon as a majority held it, the "Figure 8" case from the Raft paper,
+                            laws 5 and 8 broke. A lap committed in term 3 ended up gone after a new leader won term 4.
+                        </li>
+                    </ul>
+                    <p {...p}>
+                        Running those long bug traces hit a practical quirk in BendTT. Inside a definition with
+                        parameters, the kernel evaluates lazily and repeats work, so the cost grows exponentially with
+                        trace length and BendTT ran out of fuel. The workaround was to run the traces only in
+                        definitions without parameters and compare the end states as identical terms.
+                    </p>
+
+                    <h2 {...h2} id="live-bugs">The two live bugs</h2>
+                    <p {...p}>
+                        Both live bugs were in the Rust code running Apolloon, not in the Raft paper's rules.
+                    </p>
+
+                    <h3 {...h3}>Bug 1: checking leadership before releasing the lock</h3>
+                    <p {...p}>
+                        The model found the first bug directly. A maintenance routine checked whether the laptop was
+                        the leader, let go of the raft lock, and wrote to the log afterwards. If a new leader's
+                        heartbeat arrived in between, the write still ran under the new leader's term, inserting an
+                        entry that the new leader had never created.
+                    </p>
+                    <p {...p}>
+                        I gave Bend a six-step trace on three laptops showing this interleaving, and the checker proved
+                        that a lap the operator had seen confirmed ends up gone from every laptop. Once I knew the
+                        pattern, I checked the rest of the codebase and found the same check-then-write sequence in the
+                        join route, in split merging, and in very large writes.
+                    </p>
+
+                    <h3 {...h3}>Bug 2: counting a press after stepping down</h3>
+                    <p {...p}>
+                        The second bug showed up when the proof itself was code reviewed. When the Timing laptop stored
+                        its own copy of a press in a background thread, it counted itself as holding the press even if,
+                        in between, it had stepped down and voted for another laptop. That other laptop could win the
+                        election without holding the press.
+                    </p>
+
+                    <h3 {...h3}>Where both bugs lived</h3>
+                    <p {...p}>
+                        Both bugs were at the exact spots where the Rust code let go of a lock that the Bend model
+                        treated as one atomic step. The proof did not find them by brute force. Writing down the model
+                        forced me to state what happens atomically, and the bugs were where the Rust code disagreed
+                        with that statement.
+                    </p>
+
+                    <h2 {...h2} id="fix">The fix and the lock trade-off</h2>
+                    <p {...p}>
+                        Every log write a laptop makes on its own now takes the raft lock, checks that it still leads,
+                        and keeps the lock until the write finishes. That matches the model's atomic step, so laws 7
+                        and 8 cover it. Every leader-only write goes through one helper:
+                    </p>
+                    <pre {...pre}><code {...codeBlock} set:text={rustFixSnippet} /></pre>
+                    <p {...p}>
+                        The loop acquires the raft lock, checks the role, and tries to lock the database without
+                        blocking. If the database is busy, it drops the raft lock first, waits for the database lock to
+                        clear, and retries. It never waits for the database while holding the raft lock, so a slow disk
+                        cannot stall every raft round. A new test verifies that a follower can no longer add to its
+                        log, and it fails on the old code.
+                    </p>
+                    <p {...p}>
+                        For the Timing laptop's own copy of a press, my first fix also held the raft lock through the
+                        disk write. CI caught the cost right away. With a 3-second disk stall, a press took 3 seconds,
+                        because the rounds that send the press to the other laptops wait for that lock.
+                    </p>
+                    <p {...p}>
+                        The shipped fix stores the copy on disk without holding the raft lock, and only counts the
+                        laptop as holding that press if it still leads with that press pending once the disk write
+                        finishes. That leaves one corner outside the proof: an uncounted extra copy on a laptop that
+                        just lost the lead. The Bend model does not cover that case, so I argued it is safe by hand
+                        instead.
+                    </p>
+
+                    <h2 {...h2} id="limits">What the proof does not cover</h2>
+                    <p {...p}>
+                        It is easy to overstate what a formal proof gives you, so I want to be plain about the limits.
+                    </p>
+                    <p {...p}>
+                        The proof is about the Bend model, not the compiled Rust binary. The match between the model
+                        and the Rust code comes from me reading the code side by side. If I misread a function or edit
+                        the Rust without updating the model, the proof says nothing about the difference.
+                    </p>
+                    <p {...p}>
+                        Several parts of Apolloon are left out of the model entirely: one laptop going on alone,
+                        membership changes, groups other than three laptops, the full data copy to a lagging laptop,
+                        timers, HTTP, and clock sync. All of those still depend on tests and code review.
+                    </p>
+                    <p {...p}>
+                        Within those bounds, the proof earned its keep. It gave me a checked guarantee on the core
+                        three-laptop Raft state machine, and writing the model made the gap between assumed atomicity
+                        and actual locking visible in two places where tests had not caught it.
+                    </p>
+
+                    <p {...stylex.attrs(blogStyles.articleParagraph, blogStyles.articleFooterMetadata)}>
+                        The source code and Bend proofs live at{" "}
+                        <a {...link} href={repository} target="_blank">SnaetWarre/Apolloon24Hr</a>. For the story of
+                        how the three-laptop setup ran during the race, see{" "}
+                        <a {...link} href={`${basePath}blog/raft-24-hour-race.html`}>Raft on three laptops at a 24-hour relay race</a>{" "}
+                        or the <a {...link} href={`${basePath}work/apolloon.html`}>Apolloon project page</a>.
+                    </p>
+                </div>
+            </article>
+
+            <PageEnd href={`${basePath}blog/proving-raft-in-bend.html`} />
+        </main>
+
+        <p {...stylex.attrs(portfolioStyles.column, portfolioStyles.footnote)}>Warre Snaet, 2026. Questions about this? <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">Email me</a>.</p>
+        </div>
+        <ExternalLinks />
+    </body>
+</html>
