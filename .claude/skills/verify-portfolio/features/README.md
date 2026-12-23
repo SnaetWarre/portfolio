@@ -12,7 +12,7 @@ This directory lists what a visitor can do on the portfolio and how to prove eac
 ## Driving conventions
 
 - All commands below assume `S=.claude/skills/verify-portfolio/scripts` and `B=http://127.0.0.1:4399/portfolio/`.
-- Use stable handles: `[data-theme-toggle]`, `[data-copy-email]`, `#copy-notification`, section ids `#work`, `#projects`, `#writing`, and link `href` endings such as `a[href$="work/apolloon.html"]`.
+- Use stable handles: `[data-entry]`, `[data-sound-toggle]`, `[data-secret]`, `.robot-exit`, `[data-theme-toggle]`, `[data-copy-email]`, `#copy-notification`, section ids `#work`, `#projects`, `#writing`, and link `href` endings such as `a[href$="work/apolloon.html"]`.
 - Click real controls with `--eval`. Do not call internal functions or set `data-theme` by hand.
 - Return the before and after state from the `--eval` expression so it lands in the report.
 
@@ -29,8 +29,9 @@ Each feature file starts with an H1 and one paragraph about what the visitor see
 
 ## Features
 
-- [Home page](./home.md) covers the intro, the project lists, and Copy email.
-- [Project pages](./project-pages.md) covers the eight case studies: heading, facts, sections, and the link to the next project.
+- [Home page](./home.md) covers the entry list, the pallet it is tied to, and Copy email.
+- [Interactions](./interactions.md) covers sound, keys, the hold, robot view and the secrets.
+- [Project pages](./project-pages.md) covers the case studies: heading, facts, sections, and the link to the next project.
 - [Theme toggle](./theme-toggle.md) covers the dark/light button, the saved choice, and the system theme.
 - [CV page](./cv.md) covers the on-screen CV, its toolbar, the PDF download and the print layout.
 - [Blog post](./blog.md) covers the long write-up with KaTeX formulas.

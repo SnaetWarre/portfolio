@@ -51,3 +51,18 @@ npm run dev
 npm run check
 npm run build
 ```
+
+### How the interactions work
+
+The scripts in [`src/scripts`](src/scripts) are plain TypeScript with no
+dependencies. Everything that moves uses the spring in `spring.ts`.
+
+| file | what it does | loads |
+| --- | --- | --- |
+| `feel.ts`, `rail.ts`, `glide.ts`, `brackets.ts` | keys, page changes, contents rail, scrolling, the detection box | every page |
+| `home.ts`, `pallet.ts` | the entry list tied to the pallet | home page |
+| `sound.ts` | the sound switch; `ON_BY_DEFAULT` sets the first-visit choice | every page |
+| `cues.ts`, `synth.ts` | the interface sounds | once sound is on |
+| `shift.ts`, `music.ts` | what holding → starts, and its music | on a hold |
+| `robot.ts` | robot view | on a hold, or while it is on |
+| `secrets.ts`, `raft.ts` | the hidden things | when one is found |

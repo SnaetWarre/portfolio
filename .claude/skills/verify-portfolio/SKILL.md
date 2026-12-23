@@ -7,9 +7,10 @@ description: Build and check Warre Snaet's Astro portfolio (snaetwarre.github.io
 
 The site is static Astro + StyleX. What a visitor touches is the built HTML in `dist/`, served under `/portfolio/`. Verification means: build, serve `dist/` on a private port, load each page in headless Chrome, and read the report and the screenshots.
 
-Two helpers live in `scripts/` (paths below are relative to the repo root):
+Three helpers live in `scripts/` (paths below are relative to the repo root):
 
 - `.claude/skills/verify-portfolio/scripts/serve.sh start [port] | status | stop` builds the site and runs `astro preview` on port 4399 by default.
+- `.claude/skills/verify-portfolio/scripts/interact.mjs <baseUrl> <outDir> [--only name,name]` drives the interactions with real key, mouse and touch input: the hold, early release, blur, mute, reduced motion, navigation, touch, secrets and no-script. All scenarios run at once and take about 50 seconds. Run it after any change in `src/scripts`.
 - `.claude/skills/verify-portfolio/scripts/check.mjs <baseUrl> <outDir> [flags]` drives headless Chrome, writes a PNG per page, width and scheme, writes `report.json`, and exits 1 if anything failed.
 
 ## Launch
@@ -22,6 +23,8 @@ $S/serve.sh start          # npm run build, then astro preview on 127.0.0.1:4399
 It is ready when it prints `ready: http://127.0.0.1:4399/portfolio/`. The build log is `/tmp/verify-portfolio/build.log` and the server log is `/tmp/verify-portfolio/preview.log`. After you change source files, run `stop` then `start` again: preview serves the old `dist/` until you rebuild.
 
 Everything is headless. Nothing opens on the user's screen. The user often runs `npm run dev` on port 4321, so leave that alone. If 4399 is taken by something you did not start, `serve.sh` refuses; pass another port (`$S/serve.sh start 4410`).
+
+Both scripts start `google-chrome-stable` from PATH. Without a system Chrome, put a wrapper with that name on PATH that runs a Playwright or Puppeteer build from `~/.cache`. If Chrome exits with "No usable sandbox" (Ubuntu's AppArmor rule), add `--no-sandbox` in the wrapper; it only ever opens this site.
 
 ## Doctor
 

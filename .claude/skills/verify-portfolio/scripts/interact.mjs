@@ -1,0 +1,506 @@
+#!/usr/bin/env node
+// Drive the site's interactions with real key, mouse and touch input.
+//
+// usage: interact.mjs <baseUrl> <outDir> [--only name,name]
+//
+// Every scenario runs in its own browser context, all at once, so the run takes
+// about as long as the longest one: a full hold of the right arrow, 50 seconds.
+// Prints ok/FAIL per scenario, saves PNGs, exits 1 on any failure.
+import { spawn } from "node:child_process";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const [baseUrl, outDir, , only] = process.argv.slice(2);
+if (!baseUrl || !outDir) {
+  console.error("usage: interact.mjs <baseUrl> <outDir> [--only name,name]");
+  process.exit(2);
+}
+mkdirSync(outDir, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const port = 9800 + Math.floor(Math.random() * 190);
+const profile = `/tmp/verify-portfolio/chrome-${port}`;
+const chrome = spawn("google-chrome-stable", [
+  "--headless=new", `--remote-debugging-port=${port}`, "--no-first-run", "--hide-scrollbars", "--mute-audio",
+  "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
+  `--user-data-dir=${profile}`, "about:blank",
+], { stdio: "ignore" });
+const quit = (code) => {
+  chrome.once("exit", () => {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+    process.exit(code);
+  });
+  chrome.kill("SIGKILL");
+};
+process.on("unhandledRejection", (error) => { console.error(error); quit(2); });
+
+let version;
+for (let i = 0; i < 50 && !version; i++) {
+  version = await fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.json(), () => sleep(200));
+}
+const ws = new WebSocket(version.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let nextId = 0;
+const pending = new Map(), errors = new Map();
+ws.onmessage = ({ data }) => {
+  const m = JSON.parse(data);
+  if (m.id) {
+    const { resolve, reject } = pending.get(m.id);
+    pending.delete(m.id);
+    m.error ? reject(new Error(m.error.message)) : resolve(m.result);
+  } else if (m.method === "Runtime.exceptionThrown") {
+    errors.get(m.sessionId)?.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+  }
+};
+const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+  pending.set(++nextId, { resolve, reject });
+  ws.send(JSON.stringify({ id: nextId, method, params, sessionId }));
+});
+
+const KEYS = { ArrowRight: 39, ArrowLeft: 37, ArrowUp: 38, ArrowDown: 40, Escape: 27, Enter: 13, Tab: 9 };
+// Counts what the page starts, so leaks and early audio show up.
+const SPY = `
+  window.spy = { contexts: [], frames: 0 };
+  const Real = window.AudioContext;
+  window.AudioContext = class extends Real { constructor(...a) { super(...a); spy.contexts.push(this); } };
+  const raf = window.requestAnimationFrame.bind(window);
+  window.spy.raf = raf;
+  window.requestAnimationFrame = (fn) => { spy.frames++; return raf(fn); };
+`;
+
+async function open(name, path, { width = 1440, height = 900, touch = false, still = false, dark = false } = {}) {
+  const { browserContextId } = await send("Target.createBrowserContext");
+  const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId, width, height, newWindow: true });
+  const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+  errors.set(sessionId, []);
+  const cdp = (method, params) => send(method, params, sessionId);
+  await Promise.all([cdp("Page.enable"), cdp("Runtime.enable"), cdp("DOM.enable")]);
+  await cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: touch });
+  await cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
+  if (touch) await cdp("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
+  await cdp("Emulation.setEmulatedMedia", { features: [
+    { name: "prefers-reduced-motion", value: still ? "reduce" : "no-preference" },
+    { name: "prefers-color-scheme", value: dark ? "dark" : "light" },
+  ] });
+  await cdp("Page.addScriptToEvaluateOnNewDocument", { source: SPY });
+  await cdp("Page.navigate", { url: baseUrl + path });
+  const page = {
+    cdp,
+    errors: errors.get(sessionId),
+    async eval(fn, ...args) {
+      const { result, exceptionDetails } = await cdp("Runtime.evaluate", {
+        expression: `(${fn})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true, userGesture: false,
+      });
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+      return result.value;
+    },
+    async until(fn, ms = 5000, ...args) {
+      for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (await page.eval(fn, ...args)) return;
+      throw new Error(`timed out waiting for ${fn}`);
+    },
+    key: (type, key, extra = {}) => cdp("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode: KEYS[key], ...(key === "Enter" && type === "rawKeyDown" ? { text: "\r" } : {}), ...extra }),
+    async tap(key, extra) {
+      await page.key("rawKeyDown", key, extra);
+      await page.key("keyUp", key, extra);
+    },
+    /** Hold a key the way an operating system does: a pause, then repeats. */
+    async hold(key, ms, during = async () => {}) {
+      const start = Date.now();
+      await page.key("rawKeyDown", key);
+      await sleep(400);
+      let busy = during(0);
+      while (Date.now() - start < ms) {
+        await page.key("rawKeyDown", key, { autoRepeat: true });
+        await sleep(33);
+      }
+      await busy;
+      await page.key("keyUp", key);
+    },
+    centre: (selector) => page.eval((s) => {
+      const box = document.querySelector(s).getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }, selector),
+    async click(selector) {
+      const p = await page.centre(selector);
+      await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...p });
+      for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, ...p, button: "left", clickCount: 1 });
+    },
+    touch: (type, points = []) => cdp("Input.dispatchTouchEvent", { type, touchPoints: points }),
+    /** Follow a link and wait for the client router. */
+    async follow(selector) {
+      const before = await page.eval(() => location.pathname);
+      await page.click(selector);
+      await page.until((p) => location.pathname !== p, 5000, before);
+      await sleep(400);
+    },
+    async shot(label) {
+      const { data } = await cdp("Page.captureScreenshot", { format: "png" });
+      writeFileSync(`${outDir}/${name}-${label}.png`, Buffer.from(data, "base64"));
+    },
+    state: () => page.eval(() => ({
+      on: [...document.querySelectorAll("[data-entry]")].findIndex((e) => e.hasAttribute("data-on")),
+      status: document.querySelector("[data-status]")?.textContent,
+      hint: document.querySelector("[data-hint]")?.textContent,
+      live: !!document.querySelector("[data-live]"),
+      robot: !!document.querySelector(".robot-exit"),
+      focus: document.activeElement?.textContent?.trim().slice(0, 40),
+      path: location.pathname,
+      scroll: Math.round(scrollY),
+      audio: spy.contexts.map((c) => c.state),
+    })),
+  };
+  await page.until(() => document.readyState === "complete");
+  await sleep(500);
+  return page;
+}
+
+const scenarios = {
+  async keys() {
+    const page = await open("keys", "");
+    assert.deepEqual((await page.state()).audio, [], "no audio on load");
+    await page.tap("ArrowRight");
+    await page.tap("ArrowDown");
+    let s = await page.state();
+    assert.equal(s.on, 2);
+    assert.match(s.focus, /Apolloon/);
+    assert.match(s.hint, /Hold →/);
+    await page.tap("ArrowLeft");
+    assert.equal((await page.state()).on, 1);
+    for (const modifiers of [1, 2, 4, 8]) await page.tap("ArrowRight", { modifiers });
+    assert.equal((await page.state()).on, 1, "modifier shortcuts are left alone");
+    await page.eval(() => {
+      const field = document.createElement("input");
+      field.id = "field";
+      document.body.append(field);
+      field.focus();
+    });
+    await page.tap("ArrowRight");
+    assert.equal((await page.state()).on, 1, "form fields keep their arrows");
+    await page.eval(() => document.querySelector("#field").remove());
+    for (let i = 0; i < 12; i++) await page.tap("ArrowDown");
+    s = await page.state();
+    assert.equal(s.on, 8, "stops at the last entry");
+    assert.equal(s.live, false, "taps never start the show");
+    assert.deepEqual(s.audio, [], "no audio while sound is off");
+    await sleep(900);
+    await page.shot("last-entry");
+    for (let i = 0; i < 7; i++) await page.tap("ArrowUp");
+    await page.tap("Enter");
+    await page.until(() => location.pathname.endsWith("medical-imaging.html"));
+    // On a long page left and right walk the sections, up and down just scroll.
+    await sleep(400);
+    await page.tap("ArrowRight");
+    await sleep(700);
+    s = await page.state();
+    assert.match(s.focus, /Measurements stuck/);
+    assert.ok(s.scroll > 100);
+    const scrolled = await page.eval(() => {
+      const event = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+      document.body.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    assert.equal(scrolled, false, "arrow scrolling still works on long pages");
+    return page;
+  },
+
+  async "full-hold"() {
+    const page = await open("full-hold", "");
+    await page.click("[data-sound-toggle]");
+    await sleep(300);
+    assert.deepEqual((await page.state()).audio, ["running"]);
+    const phases = new Set(), start = Date.now();
+    let flat = 0;
+    await page.hold("ArrowRight", 47000, async () => {
+      for (const at of [6, 17, 25.3, 31, 34, 39, 43.2, 45]) {
+        await sleep(Math.max(0, at * 1000 - (Date.now() - start)));
+        phases.add((await page.state()).status);
+        await page.shot(`${at}s`);
+        if (at === 34) flat = await page.eval(() => new Promise((r) => {
+          const before = spy.frames;
+          setTimeout(() => r(spy.frames - before), 1000);
+        }));
+      }
+    });
+    for (const name of ["Warming up", "Up to speed", "Changing the pallet", "Flat out", "Restacking", "Robot view on"]) assert.ok(phases.has(name), `${name}, got ${[...phases]}`);
+    await sleep(2500);
+    let s = await page.state();
+    assert.equal(s.live, false);
+    assert.equal(s.robot, true);
+    // It follows you to other pages, and the way out works.
+    await page.follow('a[href$="work/apolloon.html"]');
+    await sleep(1300);
+    const link = await page.centre('a[href$="Apolloon24Hr"]');
+    await page.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...link });
+    await sleep(1200);
+    await page.shot("robot-article");
+    assert.equal((await page.state()).robot, true);
+    await page.click(".robot-exit");
+    assert.equal((await page.state()).robot, false);
+    await page.follow('a[href$="/portfolio/"]');
+    s = await page.state();
+    assert.equal(s.robot, false);
+    return `${flat} frame requests in one second of the busiest part`;
+  },
+
+  async "early-release"() {
+    const page = await open("early-release", "");
+    await page.hold("ArrowRight", 6000);
+    let s = await page.state();
+    assert.match(s.status, /^Stopped at \d+ of 40/);
+    assert.equal(s.live, false);
+    assert.equal(s.robot, false);
+    await page.shot("released");
+    await page.tap("ArrowRight");
+    s = await page.state();
+    assert.equal(s.on, 2, "keys work right after a release");
+  },
+
+  async "blur-and-mute"() {
+    const page = await open("blur-and-mute", "");
+    await page.click("[data-sound-toggle]");
+    const holding = page.hold("ArrowRight", 9000);
+    await sleep(2500);
+    let s = await page.state();
+    assert.equal(s.live, true);
+    assert.deepEqual(s.audio, ["running"]);
+    await page.click("[data-sound-toggle]");
+    await sleep(100);
+    s = await page.state();
+    assert.deepEqual(s.audio, ["suspended"], "mute silences it at once");
+    await page.click("[data-sound-toggle]");
+    await sleep(200);
+    assert.deepEqual((await page.state()).audio, ["running"], "and it can come back in");
+    await page.eval(() => dispatchEvent(new Event("blur")));
+    assert.equal((await page.state()).live, false, "losing the window stops it at once");
+    await holding;
+    // Muted choice survives a reload.
+    await page.click("[data-sound-toggle]");
+    await page.cdp("Page.reload");
+    await sleep(1000);
+    assert.equal(await page.eval(() => document.querySelector("[data-sound-toggle]").textContent), "sound");
+  },
+
+  async "reduced-motion"() {
+    const page = await open("reduced-motion", "", { still: true });
+    const frames = await page.eval(() => new Promise((r) => {
+      const before = spy.frames;
+      setTimeout(() => r(spy.frames - before), 500);
+    }));
+    assert.equal(frames, 0, "nothing animates at rest");
+    await page.tap("ArrowRight");
+    assert.equal((await page.state()).on, 1);
+    await page.hold("ArrowRight", 2400);
+    await sleep(300);
+    const s = await page.state();
+    assert.equal(s.live, false);
+    assert.equal(s.robot, true, "the same ending without the show");
+    assert.equal(await page.eval(() => document.getAnimations().length), 0);
+    await page.shot("robot-view");
+  },
+
+  async navigation() {
+    const page = await open("navigation", "");
+    // Loops running at once: frame requests per frame, whatever the frame rate.
+    const loops = () => page.eval(() => new Promise((r) => {
+      const before = spy.frames;
+      let n = 0;
+      const tick = () => (++n < 30 ? spy.raf(tick) : r((spy.frames - before) / n));
+      spy.raf(tick);
+    }));
+    await sleep(800);
+    const before = await loops();
+    for (let i = 0; i < 3; i++) {
+      await page.follow('a[href$="blog/raft-24-hour-race.html"]');
+      assert.equal(await page.eval(() => document.querySelectorAll(".rail").length), 1);
+      await page.eval(() => history.back());
+      await page.until(() => location.pathname.endsWith("/portfolio/"));
+      await sleep(500);
+    }
+    assert.equal(await page.eval(() => document.querySelectorAll(".brackets").length), 1);
+    await sleep(800);
+    const after = await loops();
+    assert.ok(after < 1.3, `one loop, not several: ${before} then ${after}`);
+    await page.eval(() => document.activeElement.blur());
+    const from = (await page.state()).on;
+    await page.tap("ArrowRight");
+    assert.equal((await page.state()).on, from + 1, "one step per key press");
+    // Leaving in the middle of a hold cleans up.
+    const holding = page.hold("ArrowRight", 3500);
+    await sleep(2000);
+    assert.equal((await page.state()).live, true);
+    await page.eval(() => document.querySelector('a[href$="work/apolloon.html"]').click());
+    await holding;
+    const s = await page.state();
+    assert.match(s.path, /apolloon/);
+    assert.equal(s.robot, false);
+    return `${before.toFixed(2)} loops at first, ${after.toFixed(2)} after three round trips`;
+  },
+
+  async mouse() {
+    const page = await open("mouse", "", { dark: true });
+    const move = async (selector) => {
+      const p = await page.centre(selector);
+      await page.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x - 9, y: p.y });
+      await page.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...p });
+    };
+    await move('a[href$="ecc-on-the-gpu.html"]');
+    assert.equal((await page.state()).on, 6, "pointing at an entry picks its sack");
+    await sleep(900);
+    await page.shot("hover");
+    // Copy email says so in place, then puts its label back.
+    await page.cdp("Browser.grantPermissions", { permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] }).catch(() => {});
+    await page.click("[data-copy-email]");
+    await sleep(300);
+    const copied = await page.eval(() => [document.querySelector("[data-copy-email]").textContent, document.querySelector("#copy-notification").textContent]);
+    assert.deepEqual(copied, ["Copied", "Copied warresnaet@icloud.com"]);
+    // A drag turns the pallet and is neither a pick nor a hold.
+    const p = await page.centre("canvas");
+    await page.cdp("Input.dispatchMouseEvent", { type: "mousePressed", ...p, button: "left", clickCount: 1 });
+    for (let i = 1; i <= 20; i++) {
+      await page.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x + i * 6, y: p.y, button: "left", buttons: 1 });
+      await sleep(30);
+    }
+    await page.cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x: p.x + 120, y: p.y, button: "left", clickCount: 1 });
+    let s = await page.state();
+    assert.equal(s.on, 6);
+    assert.equal(s.live, false);
+    await page.click("[data-theme-toggle]");
+    await sleep(1200);
+    assert.equal(await page.eval(() => document.documentElement.dataset.theme), "light");
+    await sleep(3000);
+    assert.equal(await page.eval(() => document.querySelector("[data-copy-email]").textContent), "Copy email");
+    // Back from an entry's page, the robot still holds that sack.
+    await page.follow('a[href$="ecc-on-the-gpu.html"]');
+    await page.eval(() => history.back());
+    await page.until(() => location.pathname.endsWith("/portfolio/"));
+    await sleep(500);
+    assert.equal((await page.state()).on, 6);
+  },
+
+  async "no-script"() {
+    const page = await open("no-script", "404.html");
+    await page.cdp("Emulation.setScriptExecutionDisabled", { value: true });
+    await page.cdp("Page.navigate", { url: baseUrl });
+    await sleep(1200);
+    await page.shot("home");
+    // The DOM is still readable through CDP: no scene, every description painted.
+    const { root } = await page.cdp("DOM.getDocument");
+    const { nodeId } = await page.cdp("DOM.querySelector", { nodeId: root.nodeId, selector: "[data-pallet-scene]" });
+    await page.cdp("CSS.enable");
+    const { computedStyle } = await page.cdp("CSS.getComputedStyleForNode", { nodeId });
+    assert.equal(computedStyle.find((p) => p.name === "display").value, "none");
+  },
+
+  async touch() {
+    const page = await open("touch", "", { width: 390, height: 844, touch: true });
+    const p = await page.centre("canvas");
+    await page.touch("touchStart", [p]);
+    await page.touch("touchEnd");
+    await sleep(900);
+    let s = await page.state();
+    assert.equal(s.on, 1, "a tap picks the next sack");
+    assert.match(s.hint, /^Hold to keep going/);
+    await page.shot("tapped");
+    const q = await page.centre("canvas");
+    await page.touch("touchStart", [q]);
+    await sleep(3000);
+    // A wandering thumb must not end it.
+    for (let i = 1; i <= 8; i++) {
+      await page.touch("touchMove", [{ x: q.x + i * 2, y: q.y + i * 5 }]);
+      await sleep(30);
+    }
+    s = await page.state();
+    assert.equal(s.live, true, "a long press starts the show");
+    await page.shot("holding");
+    await page.touch("touchEnd");
+    assert.match((await page.state()).status, /^Stopped at/);
+    // Scrolling: the entry being read is the one the robot holds.
+    const seen = new Set();
+    const end = await page.eval(() => document.documentElement.scrollHeight - innerHeight);
+    for (let y = 0; y <= end + 60; y += 60) {
+      await page.eval((top) => scrollTo(0, top), y);
+      await sleep(30);
+      seen.add((await page.state()).on);
+    }
+    assert.deepEqual([...seen], [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    await page.eval((top) => scrollTo(0, top), end / 2);
+    await sleep(900);
+    await page.shot("scrolled");
+  },
+
+  async secrets() {
+    const page = await open("secrets", "blog/raft-24-hour-race.html");
+    const note = () => page.eval(() => document.querySelector(".find-note")?.textContent ?? "");
+    const go = async (link) => {
+      await page.eval((l) => document.querySelector(`a[href$="${l}"]`).click(), link);
+      await page.until((l) => location.pathname.endsWith(l), 5000, link);
+      await sleep(400);
+    };
+    await page.click("[data-secret=raft]");
+    await page.until(() => document.querySelector(".cluster"));
+    await sleep(300);
+    assert.match(await note(), /1 of 5/);
+    await page.click(".cluster-row button");
+    await page.until(() => /wins term 2/.test(document.querySelector(".cluster-line").textContent), 9000);
+    await page.click(".cluster-press");
+    await page.until(() => /1,116 is on two of three/.test(document.querySelector(".cluster-line").textContent));
+    await page.shot("raft");
+    await page.click(".cluster-row button[data-role=leader]");
+    await sleep(1500);
+    await page.click(".cluster-press");
+    await sleep(3500);
+    assert.equal(await page.eval(() => document.querySelectorAll(".cluster-row [data-role=leader]").length), 0, "one laptop never leads");
+    await page.click(".cluster-row button");
+    await page.until(() => /1,117/.test(document.querySelector(".cluster-row [data-role=leader]")?.textContent), 9000);
+
+    await page.click('[data-topline] a[href$="/portfolio/"]');
+    await page.until(() => location.pathname.endsWith("/portfolio/"));
+    await sleep(400);
+    await go("blog/ecc-on-the-gpu.html");
+    await page.click("[data-secret=nudge]");
+    await page.until(() => /2 of 5/.test(document.querySelector(".find-note")?.textContent));
+    await page.eval(() => history.back());
+    await sleep(700);
+    await go("blog/proving-raft-in-bend.html");
+    await page.eval(() => document.querySelector("[data-secret=proof]").scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.click("[data-secret=proof]");
+    await page.until(() => /3 of 5/.test(document.querySelector(".find-note")?.textContent), 6000);
+    assert.equal(await page.eval(() => document.querySelectorAll(":not(nav) > h2 ~ ol .verdict").length), 9);
+    await page.shot("proof");
+    await page.eval(() => history.back());
+    await sleep(700);
+    await go("blog/blog.html");
+    await page.click("[data-secret=labels]");
+    await sleep(1000);
+    await page.shot("labels");
+    await page.until(() => /4 of 5/.test(document.querySelector(".find-note")?.textContent), 6000);
+    await page.eval(() => history.back());
+    await sleep(700);
+    await go("work/apolloon.html");
+    await page.eval(() => document.querySelector("[data-secret=lap]").scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.click("[data-secret=lap]");
+    await sleep(700);
+    await page.click("[data-secret=lap]");
+    await sleep(200);
+    assert.match(await note(), /Lap 1,116 in 0\.\d\d s.*5 of 5 All of them/);
+    await page.shot("lap");
+    await page.eval(() => document.querySelector('[data-topline] a[href$="/portfolio/"]').click());
+    await sleep(2500);
+    await page.shot("reward");
+  },
+};
+
+const names = Object.keys(scenarios).filter((name) => !only || only.split(",").includes(name));
+const results = await Promise.all(names.map(async (name) => {
+  try {
+    const note = await scenarios[name]();
+    const thrown = [...errors.values()].flat();
+    return { name, ok: true, note: typeof note === "string" ? note : "", thrown };
+  } catch (error) {
+    return { name, ok: false, note: error.message };
+  }
+}));
+for (const { name, ok, note } of results) console.log(`${ok ? "ok  " : "FAIL"}  ${name.padEnd(16)} ${note}`);
+const thrown = [...new Set([...errors.values()].flat())];
+for (const error of thrown) console.log(`FAIL  js-error         ${error}`);
+quit(results.every((r) => r.ok) && !thrown.length ? 0 : 1);

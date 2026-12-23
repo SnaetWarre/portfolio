@@ -1,31 +1,31 @@
 # Home page
 
-The home page follows shadcn.com: one narrow column on the left with a breadcrumb top line (warre snaet / github / linkedin / cv, theme button on the right), three short intro lines and a paragraph, grey Copy email and Read my CV buttons, then Work, Projects, Open source, Writing and Contact. Only links are underlined; section headings are plain. `obsidian.html` renders the same page as an experimental variant.
+The home page is a list of nine entries (Work, Projects, Writing, Contact) tied to a point cloud of a pallet with 20 sacks. Every entry is a sack. Choosing one makes the robot carry off the sacks before it and hold that one up, inside a detection box. From 72rem wide it is one screen: the list on the left, the pallet and the chosen entry's text on the right. Below that it is one column, and the pallet stays at the top while the entries scroll past under it. `obsidian.html` renders the same page.
 
 ## Sub-features
 
-- `home-intro` shows the intro lines (the first is the page's h1), the paragraph, Copy email and Read my CV.
-- `home-lists` shows the Work, Projects, Open source and Writing sections. Each entry title is an underlined link with the role in grey under it.
-- `home-contact` shows the email link, Copy email, LinkedIn and the ATS CV.
-- `home-copy` copies the email address and shows a status message.
+- `home-intro` shows three intro lines (the first is the page's h1) and Copy email.
+- `home-index` chooses an entry by pointing, focus, ← → ↑ ↓, a tap on the pallet, or scrolling on small screens. Corner brackets glide to its title and the readout counts to its pose.
+- `home-return` keeps the sack of the page you came back from.
+- `home-drag` turns the pallet. A flick keeps it turning.
+- `home-copy` copies the email address, changes the button to Copied for four seconds and shows a status message.
+- `home-hold`: see [Interactions](./interactions.md).
 
 ## How to get to it (user POV)
 
 - Open `/portfolio/`.
 - Click `warre snaet` or `Back to the list` on any project page.
-- Click `work` in the top line of any project page (goes to `#work`).
 
 ## Driving it with check.mjs
 
 Preconditions: the baseline in the README.
 
-- **Layout.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home --pages "",obsidian.html --widths 1920,1280,900,390 --schemes light,dark --full`. Every line reads `ok`. In the PNGs the column stays 26rem wide at the left, the theme button sits at the right end of the top line, and no intro line wraps on desktop.
-- **Copy email.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home-copy --pages "" --widths 1280 --eval "(async () => { document.querySelector('[data-copy-email]').click(); await new Promise(r => setTimeout(r, 400)); const n = document.querySelector('#copy-notification'); return { toast: n.textContent, hidden: n.hidden, clipboard: await navigator.clipboard.readText() }; })()"`. The result shows `toast: "Copied warresnaet@icloud.com"`, `hidden: false`, and the same address in the clipboard.
-- **Open a project.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home-nav --pages "" --widths 1280 --eval "document.querySelector('a[href\$=\"work/medical-imaging.html\"]').click()"`. The output shows `now at .../work/medical-imaging.html` and the PNG shows that page with its styles.
+- **Layout.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home --pages "",obsidian.html --widths 1920,1280,900,390 --schemes light,dark --eval "new Promise(r => setTimeout(r, 2200))"`. Every line reads `ok`. At 1280 by 660 the whole list down to Contact fits.
+- **Choosing, copying, dragging.** Run `$S/interact.mjs $B /tmp/verify-portfolio/evidence/home-act --only keys,mouse,touch`.
 
 ## Gotchas
 
-- On the home page `warre snaet` in the top line is plain text, not a link. The trail lists github, linkedin and cv instead of a `work` step.
-- There are two Copy email buttons (intro and contact). `querySelector` picks the first.
-- The first intro line is long. A longer job title or name there wraps it on desktop, which breaks the three-line look.
-- `--full` makes the window as tall as the page. Anything sized in viewport units looks stretched in that capture, so judge those parts from a normal capture.
+- The pallet scans in for 1.3 seconds. Wait two seconds before judging a screenshot.
+- On wide screens the descriptions that aren't chosen have `opacity: 0`, not `display: none`, so screen readers and page search still reach them.
+- The text under the pallet has room for about five lines. A longer description in `lib/projects.ts` runs off short windows.
+- `--full` makes the window as tall as the page, which stretches the pallet. Judge it from a normal capture.
