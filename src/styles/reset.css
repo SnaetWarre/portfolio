@@ -52,6 +52,10 @@
   overflow-x: auto;
   overflow-y: hidden;
 }
+/* The longest formula still fits a phone. */
+.katex-display > .katex {
+  font-size: min(1.21em, 4.3vw);
+}
 
 /* Inline code in the project pages has no class of its own. */
 code {

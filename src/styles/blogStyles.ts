@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { colorTokens, typographyTokens } from "./tokens.stylex";
+import { colorTokens, layoutTokens, typographyTokens } from "./tokens.stylex";
 
 const hairline = {
   borderWidth: 1,
@@ -7,7 +7,17 @@ const hairline = {
   borderColor: colorTokens.border,
 } as const;
 
+// The contents sit on the left, like the short texts on the home page, and the
+// article has the rest of the screen. Only running text keeps a line length.
+const wide = "@media (min-width: 72rem)";
+const measure = "46rem";
+
 export const blogStyles = stylex.create({
+  article: {
+    marginInlineStart: { default: 0, [wide]: "calc(17rem + clamp(2.5rem, 5vw, 6rem))" },
+    fontSize: "1rem",
+    outline: "none",
+  },
   document: {
     scrollBehavior: {
       default: "smooth",
@@ -33,10 +43,10 @@ export const blogStyles = stylex.create({
   },
   title: {
     margin: 0,
-    fontSize: "1.25rem",
+    fontSize: "clamp(1.625rem, 2.6vw, 2.75rem)",
     fontWeight: 500,
-    letterSpacing: "-0.01em",
-    lineHeight: "1.75rem",
+    letterSpacing: "-0.04em",
+    lineHeight: 1.12,
     textWrap: "balance",
   },
   contents: {
@@ -57,12 +67,14 @@ export const blogStyles = stylex.create({
   contentsLink: {},
   articleContent: {},
   articleParagraph: {
+    maxWidth: measure,
     marginTop: 0,
     marginBottom: "0.875rem",
     color: colorTokens.text,
     lineHeight: 1.625,
   },
   articleList: {
+    maxWidth: measure,
     marginTop: 0,
     marginBottom: "0.875rem",
     paddingLeft: "1.1rem",
@@ -73,15 +85,16 @@ export const blogStyles = stylex.create({
     marginBottom: "0.375rem",
   },
   articleSectionHeading: {
-    margin: "3rem 0 0.75rem",
-    fontSize: "1rem",
+    margin: "4rem 0 1rem",
+    fontSize: "1.375rem",
     fontWeight: 500,
-    lineHeight: "1.5rem",
+    letterSpacing: "-0.02em",
+    lineHeight: 1.3,
     scrollMarginTop: "1.5rem",
   },
   articleSubheading: {
-    margin: "1.75rem 0 0.5rem",
-    fontSize: "0.875rem",
+    margin: "2rem 0 0.5rem",
+    fontSize: "1rem",
     fontWeight: 500,
     lineHeight: "1.25rem",
   },
@@ -92,26 +105,27 @@ export const blogStyles = stylex.create({
     lineHeight: "1.25rem",
   },
   articleLink: {},
-  // The key figures read like the numbers on the home page: label on the
-  // left, value on the right. The markup puts the value first.
+  // The key figures, side by side.
   statisticGrid: {
-    margin: "0 0 2rem",
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(9.5rem, 1fr))",
+    gap: "1.5rem 2rem",
+    margin: "0 0 2.5rem",
   },
   statisticItem: {
-    display: "flex",
-    flexDirection: "row-reverse",
-    justifyContent: "space-between",
-    alignItems: "baseline",
-    gap: "1rem",
-    lineHeight: "1.5625rem",
+    display: "grid",
+    alignContent: "start",
+    lineHeight: 1.4,
   },
   statisticNumber: {
-    fontFamily: typographyTokens.monospaceFont,
-    fontWeight: 500,
+    fontSize: "clamp(1.625rem, 2.6vw, 2.75rem)",
+    letterSpacing: "-0.05em",
+    lineHeight: 1.2,
     whiteSpace: "nowrap",
   },
   statisticLabel: {
-    color: colorTokens.text,
+    color: colorTokens.mutedForeground,
+    fontSize: "0.875rem",
   },
   monospace: {
     fontFamily: typographyTokens.monospaceFont,
@@ -121,16 +135,23 @@ export const blogStyles = stylex.create({
     backgroundColor: colorTokens.muted,
     fontSize: "0.85em",
   },
-  codeBlock: {
-    maxWidth: "100%",
-    margin: "1.25rem 0",
-    padding: "0.75rem",
-    overflowX: "auto",
+  // Nothing scrolls sideways. Code wraps when the screen is narrow; a drawing made
+  // of characters would fall apart, so that shrinks until it fits.
+  codeBlock: (columns: number) => ({
+    "--fit": `calc((100vw - 2 * ${layoutTokens.pageInset} - 1.75rem) / ${columns} / 0.602)`,
+    margin: "1.5rem 0",
+    padding: { default: "0.75rem", [wide]: "1.25rem" },
     ...hairline,
     backgroundColor: colorTokens.muted,
     color: colorTokens.foreground,
-    fontSize: "0.75rem",
+    fontSize: "0.875rem",
     lineHeight: 1.6,
+    whiteSpace: "pre-wrap",
+    wordBreak: { default: "break-all", [wide]: "normal" },
+  }),
+  drawing: {
+    fontSize: "min(0.875rem, var(--fit))",
+    whiteSpace: "pre",
   },
   codeInsideBlock: {
     padding: 0,
@@ -138,18 +159,14 @@ export const blogStyles = stylex.create({
     color: "inherit",
     fontSize: "inherit",
   },
-  // Tables keep their columns and scroll sideways in the narrow column.
   table: {
-    display: "block",
-    maxWidth: "100%",
-    margin: "1.25rem 0",
-    overflowX: "auto",
+    width: "100%",
+    margin: "1.5rem 0",
     borderCollapse: "collapse",
-    whiteSpace: "nowrap",
-    fontSize: "0.75rem",
+    fontSize: { default: "0.6875rem", [wide]: "0.9375rem", "@media (min-width: 40rem) and (max-width: 71.99rem)": "0.875rem" },
   },
   tableCell: {
-    padding: "0.375rem 0.625rem",
+    padding: { default: "0.375rem 0.375rem", [wide]: "0.625rem 1rem" },
     ...hairline,
     textAlign: "left",
     verticalAlign: "top",
@@ -170,7 +187,7 @@ export const blogStyles = stylex.create({
   imageCaption: {
     marginTop: "0.5rem",
     color: colorTokens.mutedForeground,
-    fontSize: "0.75rem",
+    fontSize: "0.8125rem",
     lineHeight: 1.5,
   },
   // Pipeline steps stack like the flow boxes on the project pages.

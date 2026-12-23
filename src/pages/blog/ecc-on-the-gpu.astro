@@ -109,7 +109,7 @@ const results = [
         <div {...stylex.attrs(portfolioStyles.page)}>
         <TopLine trail={[{ label: "medical", href: `${basePath}#medical` }, { label: "ecc on the gpu" }]} />
 
-        <main {...stylex.attrs(portfolioStyles.column)} id="article" tabindex="-1">
+        <main {...stylex.attrs(blogStyles.article)} id="article" tabindex="-1">
             <article>
                 <header {...stylex.attrs(blogStyles.blogHeader)}>
                     <h1 {...stylex.attrs(blogStyles.title)}>{headline}</h1>
@@ -324,7 +324,7 @@ const results = [
             <PageEnd chapter="medical" />
         </main>
 
-        <p {...stylex.attrs(portfolioStyles.column, portfolioStyles.footnote)}>Warre Snaet, 2026. Questions about this? <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">Email me</a>.</p>
+        <p {...stylex.attrs(blogStyles.article, portfolioStyles.footnote)}>Warre Snaet, 2026. Questions about this? <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">Email me</a>.</p>
         </div>
         <ExternalLinks />
     </body>

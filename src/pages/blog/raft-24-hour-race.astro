@@ -108,7 +108,7 @@ const replicationSnippet = `screen ──► own laptop ──► leader ──�
         <div {...stylex.attrs(portfolioStyles.page)}>
         <TopLine trail={[{ label: "apolloon", href: `${basePath}#apolloon` }, { label: "raft at a relay race" }]} />
 
-        <main {...stylex.attrs(portfolioStyles.column)} id="article" tabindex="-1">
+        <main {...stylex.attrs(blogStyles.article)} id="article" tabindex="-1">
             <article>
                 <header {...stylex.attrs(blogStyles.blogHeader)}>
                     <h1 {...stylex.attrs(blogStyles.title)}>{headline}</h1>
@@ -357,7 +357,7 @@ const replicationSnippet = `screen ──► own laptop ──► leader ──�
             <PageEnd chapter="apolloon" />
         </main>
 
-        <p {...stylex.attrs(portfolioStyles.column, portfolioStyles.footnote)}>Warre Snaet, 2026. Questions about this? <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">Email me</a>.</p>
+        <p {...stylex.attrs(blogStyles.article, portfolioStyles.footnote)}>Warre Snaet, 2026. Questions about this? <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">Email me</a>.</p>
         </div>
         <ExternalLinks />
     </body>

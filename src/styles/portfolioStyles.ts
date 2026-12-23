@@ -39,7 +39,7 @@ export const portfolioStyles = stylex.create({
     textWrap: "pretty",
   },
   page: {
-    maxWidth: "96rem",
+    maxWidth: "120rem",
     padding: `${layoutTokens.pageInset} ${layoutTokens.pageInset} 6rem`,
   },
   column: {

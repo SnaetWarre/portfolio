@@ -9,6 +9,7 @@ interface Props {
 }
 
 const { code, lang = "text" } = Astro.props;
+const columns = Math.max(...code.split("\n").map((line) => line.length));
 
 // CSS variables follow both the system theme and the site's explicit toggle.
 // Astro runs Shiki at build time; no highlighter is sent to the browser.
@@ -42,11 +43,10 @@ const bend = {
 ---
 
 <Code
-  {...stylex.attrs(blogStyles.monospace, blogStyles.codeBlock)}
+  {...stylex.attrs(blogStyles.monospace, blogStyles.codeBlock(columns), lang === "text" && blogStyles.drawing)}
   code={code}
   lang={lang === "bend" ? bend : lang}
   theme={theme}
-  tabindex="0"
   transformers={[{
     code(node) {
       Object.assign(node.properties, stylex.attrs(blogStyles.monospace, blogStyles.inlineCode, blogStyles.codeInsideBlock));

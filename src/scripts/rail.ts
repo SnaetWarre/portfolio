@@ -7,12 +7,12 @@ let headings: HTMLElement[] = [], links: HTMLAnchorElement[] = [];
 let marker: ReturnType<typeof brackets> | undefined, nav: HTMLElement | undefined;
 
 /** Index of the section at a scroll position. The last one counts at the page's end. */
-const sectionAt = (y: number) => {
+const sectionAt = (y: number, line = MARGIN + 8) => {
   const end = document.documentElement.scrollHeight - innerHeight;
   if (y >= end - 2 && end > 0) return headings.length - 1;
   let index = 0;
   headings.forEach((h, i) => {
-    if (h.getBoundingClientRect().top + scrollY <= y + MARGIN + 8) index = i;
+    if (h.getBoundingClientRect().top + scrollY <= y + line) index = i;
   });
   return index;
 };
@@ -44,7 +44,12 @@ export function stepSection(by: 1 | -1): boolean {
 }
 
 const follow = () => {
-  if (headings.length) marker?.to(links[headings[place] && scrollGoal() !== scrollY ? place : sectionAt(scrollY)]);
+  if (!headings.length) return;
+  // On the way to a section, and once there, it is that one. Otherwise it is the
+  // last one whose title has come up past the first third of the screen.
+  const heading = headings[place], end = document.documentElement.scrollHeight - innerHeight;
+  const there = heading && Math.abs(Math.min(end, place ? heading.getBoundingClientRect().top + scrollY - MARGIN : 0) - scrollY) < 6;
+  marker?.to(links[heading && (there || scrollGoal() !== scrollY) ? place : sectionAt(scrollY, innerHeight / 3)]);
 };
 addEventListener("scroll", follow, { passive: true });
 
