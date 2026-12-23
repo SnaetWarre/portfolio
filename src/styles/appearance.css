@@ -11,11 +11,12 @@ html {
   --control: 224 224 224;
   --control-border: 145 145 145;
   --accent: 62 99 221;
-  /* Code. Each follows the color-scheme below. */
-  --code-type: light-dark(#0e7490, #67d4e4);
-  --code-function: light-dark(#7c3aed, #c4a5ff);
-  --code-string: light-dark(#15803d, #7ddf9b);
-  --code-number: light-dark(#b4450b, #ffb27a);
+  /* Code, in GitHub's colours. Each follows the color-scheme below. */
+  --code-keyword: light-dark(#cf222e, #ff7b72);
+  --code-type: light-dark(#953800, #ffa657);
+  --code-function: light-dark(#8250df, #d2a8ff);
+  --code-string: light-dark(#0a3069, #a5d6ff);
+  --code-number: light-dark(#0550ae, #79c0ff);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {

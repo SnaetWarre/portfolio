@@ -20,12 +20,13 @@ const theme = {
     "editor.foreground": "rgb(var(--ink))",
   },
   tokenColors: [
-    { scope: ["keyword", "storage"], settings: { foreground: "rgb(var(--accent))" } },
+    { scope: ["keyword", "storage"], settings: { foreground: "var(--code-keyword)" } },
     { scope: ["entity.name.type", "support.type"], settings: { foreground: "var(--code-type)" } },
-    { scope: ["entity.name.function", "support.function", "variable.parameter"], settings: { foreground: "var(--code-function)" } },
-    { scope: ["string"], settings: { foreground: "var(--code-string)" } },
+    { scope: ["entity.name.function", "support.function"], settings: { foreground: "var(--code-function)" } },
+    { scope: ["string", "punctuation.definition.string"], settings: { foreground: "var(--code-string)" } },
     { scope: ["constant"], settings: { foreground: "var(--code-number)" } },
-    { scope: ["comment", "punctuation", "keyword.operator"], settings: { foreground: "rgb(var(--muted))" } },
+    { scope: ["punctuation", "keyword.operator.key-value", "keyword.operator.namespace", "keyword.operator.access"], settings: { foreground: "rgb(var(--ink))" } },
+    { scope: ["comment"], settings: { foreground: "rgb(var(--muted))" } },
   ],
 };
 
@@ -51,12 +52,11 @@ const drawing = {
   repository: {},
   patterns: [
     { name: "comment.drawing", match: "(?<=\\s)-- .*$|\\(committed|hold it\\)|once" },
-    { name: "keyword.operator.drawing", match: "->|\\|--|[─│└┘►◄]+" },
-    { name: "keyword.drawing", match: "\\b(Input|Output|leader)\\b" },
-    { name: "string.drawing", match: "\\bstored\\b" },
-    { name: "variable.parameter.drawing", match: "\\b\\w+(?==)" },
+    { name: "comment.line.drawing", match: "->|\\|--|[─│└┘►◄]+" },
+    { name: "keyword.drawing", match: "\\b(Input|Output)\\b" },
+    { name: "entity.name.type.drawing", match: "\\b\\w+(?==)" },
     { name: "constant.numeric.drawing", match: "~?\\b\\d+(\\.\\d+)?(x\\d+)*[K%]?( of \\d+)?" },
-    { name: "entity.name.type.drawing", match: "\\b(Conv2d|BatchNorm|ReLU|MaxPool|AdaptiveAvgPool2d|Flatten|Linear|Dropout|Total dataset|Test set|Validation set|Labeled pool|Stream pool|screen|own laptop|other laptops)\\b" },
+    { name: "entity.name.function.drawing", match: "\\b(Conv2d|BatchNorm|ReLU|MaxPool|AdaptiveAvgPool2d|Flatten|Linear|Dropout)\\b" },
     { name: "punctuation.drawing", match: "[\\[\\](),:=]" },
   ],
 };
@@ -74,10 +74,12 @@ const drawing = {
     span(node) {
       // Shiki's Rust grammar skips numbers between angle brackets.
       const [text] = node.children;
-      if (text?.type === "text" && /^\s*\d+\s*$/.test(text.value)) node.properties.style = "color:var(--code-number)";
-      if (String(node.properties.style).includes("rgb(var(--accent))")) {
-        node.properties.style += ";font-weight:500";
-      }
+      const [, before, number, after] = (text?.type === "text" && text.value.match(/^([<, ]+)(\d+)([>, ]+)$/)) || [];
+      if (number) node.children = [
+        { type: "text", value: before },
+        { type: "element", tagName: "span", properties: { style: "color:var(--code-number)" }, children: [{ type: "text", value: number }] },
+        { type: "text", value: after },
+      ];
     },
   }]}
 />
