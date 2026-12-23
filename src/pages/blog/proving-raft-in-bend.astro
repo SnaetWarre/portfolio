@@ -200,7 +200,7 @@ const statLabel = stylex.attrs(blogStyles.statisticLabel);
                         same one.
                     </p>
                     <p {...p}>
-                        Running <code {...code}>bend PROOF.bend --verdict</code> prints{" "}
+                        Running <code {...code} data-secret="proof">bend PROOF.bend --verdict</code> prints{" "}
                         <code {...code}>ALL PROOFS CHECK</code> in a few seconds. Verdict mode re-checks the entire
                         proof with BendTT, a small kernel that has a proof in Lean that it never accepts a proof of a
                         false statement. Nothing in the proof uses unchecked shortcuts.
