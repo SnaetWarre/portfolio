@@ -121,6 +121,46 @@
   }
 }
 
+/* GitHub, LinkedIn and X, as logos the height of the text around them. */
+.profiles {
+  white-space: nowrap;
+}
+.profiles a {
+  display: inline-block;
+  margin: -0.4em 0;
+  padding: 0.4em;
+  color: rgb(var(--text));
+  line-height: 1;
+  transition: transform 240ms var(--settle);
+}
+.profiles a:first-child {
+  margin-left: -0.2em;
+}
+.profiles a:hover {
+  color: rgb(var(--ink));
+  transform: translateY(-2px);
+}
+.profiles a:active {
+  transform: none;
+  transition-duration: 0s;
+}
+.profiles a:focus-visible {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: -2px;
+}
+.profiles svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+  transform: translateY(0.12em);
+  fill: currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  .profiles a {
+    transform: none !important;
+  }
+}
+
 /* Section steps move focus here, so Tab carries on from this spot. */
 :is(h1, h2)[tabindex="-1"]:focus-visible {
   outline: 2px solid rgb(var(--ink));

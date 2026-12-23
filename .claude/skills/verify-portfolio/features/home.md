@@ -4,7 +4,7 @@ The home page is one long scroll: a short intro with the email address, then cap
 
 ## Sub-features
 
-- `home-intro`: one paragraph with the email address, GitHub and LinkedIn in it. The top line holds only `sound` and `theme`. There is no menu; ↑ and ↓ step through the chapters, and the one on screen has `data-current`.
+- `home-intro`: one paragraph with the email address and the GitHub, LinkedIn and X logos in it. The top line holds only `sound` and `theme`. There is no menu; ↑ and ↓ step through the chapters, and the one on screen has `data-current`.
 - `home-reveal`: a chapter fades and rises into place the first time you reach it.
 - `home-pick`: the pallet of 20 sacks. The robot takes one every four seconds until the visitor picks, drags or holds. →, a tap, or `Pick the next one` lifts the next sack.
 - `home-inspection`: click a sack before the camera to open its seam or take off its label; the pusher takes it off the belt.

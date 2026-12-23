@@ -12,6 +12,7 @@ export const websiteId = `${siteUrl}#website`;
 export const profileLinks = {
   linkedIn: "https://www.linkedin.com/in/warre-snaet-272354370/",
   gitHub: "https://github.com/SnaetWarre",
+  x: "https://x.com/warresnaet",
 };
 
 export const person = {
@@ -33,7 +34,7 @@ export const person = {
     "Terraform", "Docker", "Kubernetes",
   ],
   knowsLanguage: ["nl", "en", "fr"],
-  sameAs: [profileLinks.linkedIn, profileLinks.gitHub],
+  sameAs: Object.values(profileLinks),
 };
 
 export const website = {
