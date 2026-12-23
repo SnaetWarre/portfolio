@@ -17,6 +17,11 @@ export default defineConfig({
   site: "https://snaetwarre.github.io",
   base: "/portfolio",
   integrations: [cvPage],
+  // These were pages of their own once, and people may have linked to them.
+  redirects: {
+    "/work/medical-imaging": "/portfolio/#medical",
+    "/work/apolloon": "/portfolio/#apolloon",
+  },
   build: {
     format: "file",
   },

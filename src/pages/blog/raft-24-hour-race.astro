@@ -106,7 +106,7 @@ const replicationSnippet = `screen ──► own laptop ──► leader ──�
         <a {...stylex.attrs(portfolioStyles.link, portfolioStyles.skipLink, blogStyles.skipLink)} href="#article">Skip to article</a>
 
         <div {...stylex.attrs(portfolioStyles.page)}>
-        <TopLine trail={[{ label: "writing", href: `${basePath}#writing` }, { label: "raft at a relay race" }]} />
+        <TopLine trail={[{ label: "apolloon", href: `${basePath}#apolloon` }, { label: "raft at a relay race" }]} />
 
         <main {...stylex.attrs(portfolioStyles.column)} id="article" tabindex="-1">
             <article>
@@ -349,13 +349,12 @@ const replicationSnippet = `screen ──► own laptop ──► leader ──�
 
                     <p {...stylex.attrs(blogStyles.articleParagraph, blogStyles.articleFooterMetadata)}>
                         The full source code, tests, and deterministic simulation live at{" "}
-                        <a {...link} href={repository} target="_blank">SnaetWarre/Apolloon24Hr</a>. There is also a{" "}
-                        <a {...link} href={`${basePath}work/apolloon.html`}>project page</a> about the system.
+                        <a {...link} href={repository} target="_blank">SnaetWarre/Apolloon24Hr</a>.
                     </p>
                 </div>
             </article>
 
-            <PageEnd href={`${basePath}blog/raft-24-hour-race.html`} />
+            <PageEnd chapter="apolloon" />
         </main>
 
         <p {...stylex.attrs(portfolioStyles.column, portfolioStyles.footnote)}>Warre Snaet, 2026. Questions about this? <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">Email me</a>.</p>

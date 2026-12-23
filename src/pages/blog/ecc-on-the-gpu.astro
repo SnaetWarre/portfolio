@@ -107,7 +107,7 @@ const results = [
         <a {...stylex.attrs(portfolioStyles.link, portfolioStyles.skipLink, blogStyles.skipLink)} href="#article">Skip to article</a>
 
         <div {...stylex.attrs(portfolioStyles.page)}>
-        <TopLine trail={[{ label: "writing", href: `${basePath}#writing` }, { label: "ecc on the gpu" }]} />
+        <TopLine trail={[{ label: "medical", href: `${basePath}#medical` }, { label: "ecc on the gpu" }]} />
 
         <main {...stylex.attrs(portfolioStyles.column)} id="article" tabindex="-1">
             <article>
@@ -316,14 +316,12 @@ const results = [
 
                     <p {...stylex.attrs(blogStyles.articleParagraph, blogStyles.articleFooterMetadata)}>
                         <em>The codebase belongs to the research group and is not public, so this post walks through
-                        the engineering approach rather than linking to the repo.</em> There is also a{" "}
-                        <a {...stylex.attrs(portfolioStyles.link, blogStyles.articleLink)} href={`${basePath}work/medical-imaging.html`}>project page</a>{" "}
-                        about the internship.
+                        the engineering approach rather than linking to the repo.</em>
                     </p>
                 </div>
             </article>
 
-            <PageEnd href={`${basePath}blog/ecc-on-the-gpu.html`} />
+            <PageEnd chapter="medical" />
         </main>
 
         <p {...stylex.attrs(portfolioStyles.column, portfolioStyles.footnote)}>Warre Snaet, 2026. Questions about this? <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">Email me</a>.</p>

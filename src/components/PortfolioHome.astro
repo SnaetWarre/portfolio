@@ -1,25 +1,34 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import PalletScene from "./PalletScene.astro";
-import ProjectList from "./ProjectList.astro";
-import TopLine from "./TopLine.astro";
+import Bars from "./Bars.astro";
 import * as stylex from "@stylexjs/stylex";
+import "../styles/interaction.css";
 import { basePath, showCv } from "../lib/paths";
+import { homeStyles as home } from "../styles/homeStyles";
 import { portfolioStyles } from "../styles/portfolioStyles";
+import SoundControl from "./SoundControl.astro";
 import StructuredData from "./StructuredData.astro";
+import ThemeControl from "./ThemeControl.astro";
 import { gitDates, person, personId, profileLinks, siteUrl, website, websiteId } from "../lib/site";
-import { contact, experience, selectedWork, writing } from "../lib/projects";
 
 interface Props { experimental?: boolean; }
 const { experimental = false } = Astro.props;
 
 const base = basePath;
-const sections = [
-  { id: "work", title: "Work", entries: experience },
-  { id: "projects", title: "Projects", entries: selectedWork },
-  { id: "writing", title: "Writing", entries: writing },
-  { id: "contact", title: "Contact", entries: contact },
+const menu = ["captic", "medical", "award", "apolloon", "plants", "contact"];
+
+const speed = [
+  { name: "OpenCV", value: "1,182 s", share: 1 },
+  { name: "My GPU version", value: "80 s", share: 80 / 1182, mine: true },
 ];
+const accuracy = [
+  { name: "Trained on the labeled 20%", value: "86.06%", share: 0.8606 },
+  { name: "After it labeled the rest itself", value: "94.90%", share: 0.949, mine: true },
+];
+
+const link = stylex.attrs(portfolioStyles.link);
+const button = stylex.attrs(portfolioStyles.button, home.button);
+const rolling = stylex.attrs(portfolioStyles.rollingLabel);
 
 const homeDates = gitDates("src/components/PortfolioHome.astro");
 const structuredData = [
@@ -50,31 +59,124 @@ const structuredData = [
     <StructuredData graph={structuredData} />
   </Fragment>
   <a {...stylex.attrs(portfolioStyles.link, portfolioStyles.skipLink)} href="#main">Skip to content</a>
-  <div {...stylex.attrs(portfolioStyles.page, portfolioStyles.homePage)}>
-    <TopLine home />
 
-    <main {...stylex.attrs(portfolioStyles.homeLayout)} id="main" tabindex="-1">
-      <section {...stylex.attrs(portfolioStyles.homeIntro)}>
-        <h1 {...stylex.attrs(portfolioStyles.introLine, portfolioStyles.introHeading)}>I'm Warre Snaet, a physical AI engineer from Mechelen, Belgium.</h1>
-        <p {...stylex.attrs(portfolioStyles.introLine)}>I build AI vision for factory robots at <a {...stylex.attrs(portfolioStyles.link)} href="https://captic.com">Captic</a>.</p>
-        <p {...stylex.attrs(portfolioStyles.introLine)}>I graduated in AI Engineering at Howest, with distinction.</p>
-        <div {...stylex.attrs(portfolioStyles.buttonRow)}>
-          <button {...stylex.attrs(portfolioStyles.button)} type="button" data-copy-email><span {...stylex.attrs(portfolioStyles.rollingLabel)}>Copy email</span></button>
-          {showCv && <a {...stylex.attrs(portfolioStyles.button)} href={`${base}cv.html`}>Read my CV</a>}
-          {showCv && <a {...stylex.attrs(portfolioStyles.button)} href={`${base}CV_Warre_Snaet_ATS.pdf`}>ATS CV (PDF)</a>}
+  <header {...stylex.attrs(home.header)} data-topline>
+    <a {...stylex.attrs(home.menuLink, home.name)} href="#top" data-go>warre snaet</a>
+    <nav {...stylex.attrs(home.menu)} aria-label="Chapters" data-menu>
+      {menu.map((id) => <a {...stylex.attrs(home.menuLink)} href={`#${id}`} data-go>{id}</a>)}
+    </nav>
+    <div>
+      <SoundControl />
+      <ThemeControl />
+    </div>
+  </header>
+
+  <aside {...stylex.attrs(home.stage)} data-stage aria-label="Illustration">
+    <canvas
+      {...stylex.attrs(home.canvas)}
+      role="img"
+      aria-label="A 3D point cloud of a pallet stacked with sacks. A robot unstacks it as you scroll."
+    ></canvas>
+    <p {...stylex.attrs(home.caption)} aria-hidden="true" style="margin:0">
+      <span data-status>Scanning</span>
+      <span {...stylex.attrs(home.hint)} data-hint></span>
+    </p>
+  </aside>
+
+  <main {...stylex.attrs(home.main)} id="main" tabindex="-1">
+    <section {...stylex.attrs(home.chapter, home.opening)} id="top" data-chapter>
+      <div {...stylex.attrs(home.text)}>
+        <h1 {...stylex.attrs(home.title)} tabindex="-1">I'm Warre Snaet. I build AI vision for factory robots.</h1>
+        <p {...stylex.attrs(home.paragraph)}>Physical AI engineer from Mechelen, Belgium. I graduated in AI Engineering at Howest, with distinction.</p>
+        <div {...stylex.attrs(home.row)}>
+          <button {...button} type="button" data-copy-email><span {...rolling}>Copy email</span></button>
+          {showCv && <a {...button} href={`${base}cv.html`}>Read my CV</a>}
+          {showCv && <a {...button} href={`${base}CV_Warre_Snaet_ATS.pdf`}>ATS CV (PDF)</a>}
+          <a {...link} href={profileLinks.gitHub}>GitHub</a>
+          <a {...link} href={profileLinks.linkedIn}>LinkedIn</a>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <PalletScene />
+    <section {...stylex.attrs(home.chapter)} id="captic" data-chapter aria-labelledby="captic-title">
+      <div {...stylex.attrs(home.text)}>
+        <p {...stylex.attrs(home.where)}>Captic, Ghent, since November 2026</p>
+        <dl {...stylex.attrs(home.pose)} aria-hidden="true" data-needs-script>
+          {["x", "y", "z", "yaw"].map((axis) => (
+            <div {...stylex.attrs(home.poseItem)}>
+              <dt {...stylex.attrs(home.poseLabel)}>{axis}</dt>
+              <dd {...stylex.attrs(home.poseValue)} {...{ [`data-${axis}`]: "" }}>0.000</dd>
+            </div>
+          ))}
+        </dl>
+        <h2 {...stylex.attrs(home.heading)} id="captic-title" tabindex="-1">Showing a robot where to grab.</h2>
+        <p {...stylex.attrs(home.paragraph)}><a {...link} href="https://captic.com">Captic</a> makes AI vision kits for factory robots. The software finds the next sack on a pallet and sends the robot its pick pose.</p>
+        <div {...stylex.attrs(home.row)} data-needs-script>
+          <button {...button} type="button" data-pick data-quiet>Pick the next one</button>
+        </div>
+      </div>
+    </section>
 
-      {sections.map(({ id, title, entries }) => (
-        <section {...stylex.attrs(portfolioStyles.homeSection)} aria-labelledby={id}>
-          <h2 {...stylex.attrs(portfolioStyles.sectionHeading)} id={id}>{title}</h2>
-          <ProjectList projects={entries} />
-        </section>
-      ))}
-    </main>
-  </div>
+    <section {...stylex.attrs(home.chapter)} id="medical" data-chapter aria-labelledby="medical-title">
+      <div {...stylex.attrs(home.text)}>
+        <p {...stylex.attrs(home.where)}>2Ai IPCA, Portugal, internship in 2026</p>
+        <h2 {...stylex.attrs(home.heading)} id="medical-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>14.9×</span> faster, with the same answers.</h2>
+        <p {...stylex.attrs(home.paragraph)}>My pipeline finds the heart ultrasound video each measurement was taken from. I made that search faster and moved it to the GPU. It still picked the same video all 192 times.</p>
+        <Bars rows={speed} />
+        <div {...stylex.attrs(home.row)}>
+          <button {...button} type="button" data-race data-quiet data-needs-motion>Race them</button>
+          <a {...link} href={`${base}blog/ecc-on-the-gpu.html`}>How I did it</a>
+        </div>
+      </div>
+    </section>
+
+    <section {...stylex.attrs(home.chapter)} id="award" data-chapter aria-labelledby="award-title">
+      <div {...stylex.attrs(home.text)}>
+        <p {...stylex.attrs(home.where)}>Medical AI, with the 2Ai team</p>
+        <h2 {...stylex.attrs(home.heading)} id="award-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>2nd</span> place at EchoRisk-MICCAI 2026.</h2>
+        <p {...stylex.attrs(home.paragraph)}>The task was spotting a weak left ventricle in heart ultrasound. The team entered with code I wrote during my internship.</p>
+        <p {...stylex.attrs(home.small)}><cite>Foundation Model Fine-Tuning with Attention-based Multi-View Fusion for Multi-Task Cardiac Function Assessment</cite>, by João Freitas, Warre Snaet, Jan D'hooge and Sandro Queirós.</p>
+      </div>
+    </section>
+
+    <section {...stylex.attrs(home.chapter)} id="apolloon" data-chapter aria-labelledby="apolloon-title">
+      <div {...stylex.attrs(home.text)}>
+        <p {...stylex.attrs(home.where)}>Apolloon, 24-hour relay in Leuven</p>
+        <h2 {...stylex.attrs(home.heading)} id="apolloon-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>1,115</span> laps, three laptops, no internet.</h2>
+        <p {...stylex.attrs(home.paragraph)}>I built the lap counter. The timer presses <span data-secret="lap">Space</span>, and the lap counts once two laptops have it. Any one of them can die.</p>
+        <div {...stylex.attrs(home.cluster)} data-cluster><span hidden></span></div>
+        <div {...stylex.attrs(home.row)} style="margin-top:0">
+          <a {...link} href={`${base}blog/raft-24-hour-race.html`}>The race</a>
+          <a {...link} href={`${base}blog/proving-raft-in-bend.html`}>The proof</a>
+          <a {...link} href="https://github.com/SnaetWarre/Apolloon24Hr">The code</a>
+        </div>
+      </div>
+    </section>
+
+    <section {...stylex.attrs(home.chapter)} id="plants" data-chapter aria-labelledby="plants-title">
+      <div {...stylex.attrs(home.text)}>
+        <p {...stylex.attrs(home.where)}>Bachelor research, in Rust</p>
+        <h2 {...stylex.attrs(home.heading)} id="plants-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>94.90%</span> right, from 20% of the labels.</h2>
+        <p {...stylex.attrs(home.paragraph)}>It recognises 38 plant diseases. It's 26 MB and runs offline on a phone.</p>
+        <Bars rows={accuracy} />
+        <div {...stylex.attrs(home.row)}>
+          <a {...link} href={`${base}blog/blog.html`}>How I built it</a>
+        </div>
+      </div>
+    </section>
+
+    <section {...stylex.attrs(home.chapter)} id="contact" data-chapter aria-labelledby="contact-title">
+      <div {...stylex.attrs(home.text)}>
+        <h2 {...stylex.attrs(home.title)} id="contact-title" tabindex="-1">Say hello.</h2>
+        <a {...stylex.attrs(portfolioStyles.link, home.mail)} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a>
+        <div {...stylex.attrs(home.row)}>
+          <button {...button} type="button" data-copy-email><span {...rolling}>Copy email</span></button>
+          <a {...link} href={profileLinks.gitHub}>GitHub</a>
+          <a {...link} href={profileLinks.linkedIn}>LinkedIn</a>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <div {...stylex.attrs(portfolioStyles.copyNotification)} id="copy-notification" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 

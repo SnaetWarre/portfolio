@@ -1,0 +1,18 @@
+---
+import * as stylex from "@stylexjs/stylex";
+import { homeStyles as home } from "../styles/homeStyles";
+
+interface Props {
+  /** `share` is the length of the bar, from 0 to 1. */
+  rows: { name: string; value: string; share: number; mine?: boolean }[];
+}
+---
+
+<dl {...stylex.attrs(home.bars)}>
+  {Astro.props.rows.map(({ name, value, share, mine }) => (
+    <div>
+      <div {...stylex.attrs(home.lane)}><dt>{name}</dt><dd {...stylex.attrs(home.laneValue)}>{value}</dd></div>
+      <div {...stylex.attrs(home.bar(`${(share * 100).toFixed(2)}%`), mine && home.barMine)} data-bar aria-hidden="true"></div>
+    </div>
+  ))}
+</dl>

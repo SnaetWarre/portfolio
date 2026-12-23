@@ -43,7 +43,7 @@ export function detect(el: Element, delay = 0, life = 900): void {
 export function thingsInView(): Element[] {
   return [...document.querySelectorAll(THINGS)].filter((el) => {
     const box = el.getBoundingClientRect();
-    return box.width > 0 && box.bottom > 0 && box.top < innerHeight && !el.closest(".robot-exit, [data-detail]") && getComputedStyle(el).opacity !== "0" && box.right > 0;
+    return box.width > 0 && box.bottom > 0 && box.top < innerHeight && !el.closest(".robot-exit") && getComputedStyle(el).opacity !== "0" && box.right > 0;
   });
 }
 
@@ -82,8 +82,8 @@ const point = (event: Event) => {
   if (!robotView() || !(event.target instanceof Element)) return;
   const el = event.target.closest("a[href], button, [data-secret]");
   clearTimeout(forget);
-  // The home list and the contents list have a box of their own.
-  if (el && !el.closest("[data-entry], .rail")) marker?.to(el);
+  // The menu and the contents list have a box of their own.
+  if (el && !el.closest("[data-menu], .rail")) marker?.to(el);
   else forget = window.setTimeout(() => marker?.to(null), 400);
 };
 document.addEventListener("pointerover", point);
@@ -94,8 +94,8 @@ export function mount(scan: boolean): void {
   marker?.remove();
   marker = brackets(body, (x, y, w, h) => {
     if (!label) return;
-    // In the margin beside the text, never on top of it.
-    const edge = document.querySelector("[data-topline]")?.getBoundingClientRect().right ?? 0;
+    // In the margin beside an article, never on top of it. The home page has room.
+    const edge = shared.home ? 0 : document.querySelector("[data-topline]")?.getBoundingClientRect().right ?? 0;
     label.style.left = `${Math.max(w, edge - x) + 12}px`;
     label.textContent = `x ${Math.round(x)} y ${Math.round(y)}\nw ${Math.round(w)} h ${Math.round(h)}`;
   });

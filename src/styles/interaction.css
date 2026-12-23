@@ -1,19 +1,22 @@
 /* What the scripts in src/scripts need: one motion style, the detection box,
-   and the parts of the home page that depend on the chosen entry. */
+   the contents rail, the robot view and the secrets. */
 :root {
   /* A critically damped spring. It starts at once and never overshoots, like
      the springs in scripts/spring.ts. */
   --settle: linear(0, 0.062 5%, 0.191 10%, 0.337 15%, 0.475 20%, 0.594 25%, 0.769 35%, 0.874 45%, 0.952 60%, 0.983 75%, 1);
 }
 
-/* The sound control and the pallet do nothing without scripts. */
+/* The sound control and the stage do nothing without scripts. */
 @media (scripting: none) {
   [data-needs-script],
-  [data-pallet-scene] {
+  [data-needs-motion],
+  [data-stage] {
     display: none !important;
   }
-  [data-entry] {
-    margin-bottom: 1.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-needs-motion] {
+    display: none !important;
   }
 }
 
@@ -21,6 +24,10 @@
 :is(h1, h2)[tabindex="-1"]:focus-visible {
   outline: 2px solid rgb(var(--ink));
   outline-offset: 4px;
+}
+/* On the home page the menu already shows where you are. */
+[data-chapter] :is(h1, h2)[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 /* ---- the detection box ---- */
@@ -66,42 +73,6 @@
   .rail,
   .robot-exit {
     display: none;
-  }
-}
-
-/* ---- home: the chosen entry ---- */
-
-@media (min-width: 72rem) and (scripting: enabled) {
-  /* Every description stays in the page for search and screen readers. Only the
-     chosen one is painted, in the space under the pallet. The old one leaves
-     before the new one arrives. */
-  [data-detail] {
-    position: fixed;
-    inset-inline-start: calc(clamp(1.5rem, 6.5vw, 6rem) + 32.5rem + clamp(2.5rem, 5vw, 6rem));
-    inset-inline-end: 1.5rem;
-    inset-block-start: calc(100dvh - 12.25rem);
-    max-width: 42rem;
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(6px);
-  }
-  [data-on] > [data-detail] {
-    opacity: 1;
-    pointer-events: auto;
-    transform: none;
-    transition: opacity 260ms var(--settle), transform 260ms var(--settle);
-  }
-  [data-live] [data-detail] {
-    opacity: 0;
-    transition: opacity 120ms;
-  }
-  /* During the show the readout has the space to itself. */
-  [data-pose] {
-    transform-origin: 0 0;
-    transition: transform 400ms var(--settle);
-  }
-  [data-live] [data-pose] {
-    transform: translateY(0.75rem) scale(1.9);
   }
 }
 
@@ -271,4 +242,17 @@ li:has(> .verdict) {
 .cluster-press {
   height: 1.75rem;
   padding: 0 0.5rem;
+}
+/* The home page keeps a place for it. */
+[data-cluster] > .cluster {
+  margin: 0;
+  font-size: 0.875rem;
+}
+[data-cluster] .cluster-line {
+  min-height: 2lh;
+}
+/* The home page's bar runs to the edge of the screen. */
+header .robot-exit {
+  top: 100%;
+  right: clamp(1.5rem, 6.5vw, 6rem);
 }

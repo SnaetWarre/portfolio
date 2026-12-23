@@ -3,8 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import "../styles/interaction.css";
 import SoundControl from "./SoundControl.astro";
 import ThemeControl from "./ThemeControl.astro";
-import { basePath, showCv } from "../lib/paths";
-import { profileLinks } from "../lib/site";
+import { basePath } from "../lib/paths";
 import { portfolioStyles } from "../styles/portfolioStyles";
 
 interface Crumb {
@@ -13,23 +12,14 @@ interface Crumb {
 }
 
 interface Props {
-  /** On the home page the trail lists the outside links instead. */
-  home?: boolean;
   /** Steps after the name, the last one being the current page. */
   trail?: Crumb[];
 }
 
-const { home = false, trail = [] } = Astro.props;
+const { trail = [] } = Astro.props;
 // The CV keeps its own plain toolbar.
 const isCv = trail[0]?.label === "cv";
-const crumbs: Crumb[] = home
-  ? [
-      { label: "warre snaet" },
-      { label: "github", href: profileLinks.gitHub },
-      { label: "linkedin", href: profileLinks.linkedIn },
-      ...(showCv ? [{ label: "cv", href: `${basePath}cv.html` }] : []),
-    ]
-  : [{ label: "warre snaet", href: basePath }, ...trail];
+const crumbs: Crumb[] = [{ label: "warre snaet", href: basePath }, ...trail];
 ---
 
 <div {...stylex.attrs(portfolioStyles.topline, portfolioStyles.column)} data-topline>

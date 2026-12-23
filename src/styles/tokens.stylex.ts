@@ -28,11 +28,6 @@ export const layoutTokens = stylex.defineVars({
   column: "26rem",
   // Long reads with tables and code get more room.
   articleColumn: "36rem",
-  // The home list: section names beside the titles.
-  homeColumn: "32.5rem",
-  sceneStart: "calc(clamp(1.5rem, 6.5vw, 6rem) + 32.5rem + clamp(2.5rem, 5vw, 6rem))",
-  detailHeight: "13rem",
-  detailWidth: "44rem",
   pageInset: "clamp(1.5rem, 6.5vw, 6rem)",
 });
 

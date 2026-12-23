@@ -59,10 +59,9 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
   const root = document.documentElement;
   const still = reducedMotion();
   const darkScheme = matchMedia("(prefers-color-scheme: dark)");
-  const part = (name: string) => scene.querySelector<HTMLElement>(`[data-${name}]`)!;
+  const part = (name: string) => document.querySelector<HTMLElement>(`[data-${name}]`)!;
   const statusEl = part("status"), hintEl = part("hint");
   const out = { x: part("x"), y: part("y"), z: part("z"), yaw: part("yaw") };
-  const restHint = hintEl.textContent!;
 
   // Seeded, so the stack looks the same on every visit.
   let seed = 20261204;
@@ -93,11 +92,14 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
     if (a.z0 !== b.z0) return b.z0 - a.z0;
     return Math.abs(a.cx - b.cx) > 0.05 ? b.cx - a.cx : a.cy - b.cy;
   });
-  // Found secrets pile up on the floor beside the pallet.
-  const pile = [[-0.31, 0], [0.31, 0], [-0.31, 1], [0.31, 1], [0, 2]].slice(0, found());
-  for (const [y, layer] of pile) addBag(-0.88, y, layer * LAYER_PITCH, 0.4, 0.6, true);
+  // Found secrets pile up on the floor beside the pallet. The rest wait out of sight.
+  const pile = [[-0.31, 0], [0.31, 0], [-0.31, 1], [0.31, 1], [0, 2]].map(([y, layer], i) => {
+    addBag(-0.88, y, layer * LAYER_PITCH, 0.4, 0.6, true);
+    const bag = bags[bags.length - 1], goal = i < found() ? 0 : 3;
+    return Object.assign(bag, { goal, way: at(goal), phase: goal ? 2 : 0, heading: Math.PI });
+  });
   // Step back a little to fit them in.
-  const back = pile.length ? 0.55 : 0;
+  const back = at(found() ? 0.95 : 0);
 
   const inside = (b: Bag, x: number, y: number) => {
     const dx = x - b.cx, dy = y - b.cy, c = Math.cos(b.yaw), s = Math.sin(b.yaw);
@@ -251,6 +253,7 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
   const camera = { pitch: 0.6, dist: 3.5, turn: 0.085 };
   const turn = at(camera.turn);
   const waves: Wave[] = [];
+  let centreX = 0, centreY = 0, spanX = 0, spanY = 0;
   let width = 0, height = 0, dpr = 1, ink = "";
   const readInk = () => {
     ink = `rgb(${getComputedStyle(root).getPropertyValue("--ink").trim()})`;
@@ -282,6 +285,7 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
       view.yaw += dt * (turn.x + spin);
       spin *= Math.exp(-3.2 * dt);
     }
+    advance(back, found() ? 0.95 : 0, dt, 1.1);
     advance(turn, camera.turn, dt, 0.9);
     advance(view.pitch, camera.pitch, dt, dragging ? 0.12 : 1.1);
     advance(view.dist, camera.dist, dt, 0.9);
@@ -317,9 +321,9 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
   let cosYaw = 1, sinYaw = 0, cosPitch = 1, sinPitch = 0, focal = 1;
   const project = (x: number, y: number, z: number, o: Vec): Vec => {
     const x1 = x * cosYaw + y * sinYaw, y1 = -x * sinYaw + y * cosYaw, z1 = z - view.tz;
-    const depth = y1 * cosPitch - z1 * sinPitch + view.dist.x + back;
-    o[0] = width / 2 + (focal * x1) / depth;
-    o[1] = height / 2 - (focal * (y1 * sinPitch + z1 * cosPitch)) / depth;
+    const depth = y1 * cosPitch - z1 * sinPitch + view.dist.x + back.x;
+    o[0] = centreX + (focal * x1) / depth;
+    o[1] = centreY - (focal * (y1 * sinPitch + z1 * cosPitch)) / depth;
     o[2] = depth;
     return o;
   };
@@ -329,7 +333,7 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
     for (const bucket of buckets) bucket.n = 0;
     const scanning = clock < SCAN;
     const sweep = -1.7 + 3.4 * smooth(0, SCAN, clock);
-    const colouring = cell.colourFrom < 9 || waves.length > 0 || pile.length > 0;
+    const colouring = cell.colourFrom < 9 || waves.length > 0 || found() > 0;
     if (colouring) {
       tinted ??= makeBuckets(HEIGHTS * SHADES);
       for (const bucket of tinted) bucket.n = 0;
@@ -354,7 +358,7 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
         big = 1;
       }
       project(x, y, z, tmp);
-      alpha *= clamp(1.2 - (tmp[2] - view.dist.x - back + 0.9) * 0.42, 0.3, 1);
+      alpha *= clamp(1.2 - (tmp[2] - view.dist.x - back.x + 0.9) * 0.42, 0.3, 1);
       if (alpha < 0.03) continue;
       let colour = extra || z >= cell.colourFrom;
       for (let j = 0; !colour && j < waves.length; j++) {
@@ -369,9 +373,11 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
       bucket.xy[bucket.n++] = tmp[0];
       bucket.xy[bucket.n++] = tmp[1];
     }
+    // Bigger dots on a bigger stage, so the pallet stays as dark.
+    const scale = clamp(focal / 760, 1, 1.7);
     const fill = (bucket: (typeof buckets)[number], size: number) => {
-      const half = size / 2;
-      for (let j = 0; j < bucket.n; j += 2) ctx.fillRect(bucket.xy[j] - half, bucket.xy[j + 1] - half, size, size);
+      const s = size * scale, half = s / 2;
+      for (let j = 0; j < bucket.n; j += 2) ctx.fillRect(bucket.xy[j] - half, bucket.xy[j + 1] - half, s, s);
     };
     ctx.fillStyle = ink;
     buckets.forEach((bucket, index) => {
@@ -468,7 +474,7 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
     sinYaw = Math.sin(view.yaw);
     cosPitch = Math.cos(view.pitch.x);
     sinPitch = Math.sin(view.pitch.x);
-    focal = Math.min(width, height * 1.2) * (width < 520 ? 2.05 : 1.8);
+    focal = Math.min(spanX, spanY * 1.2) * (width < 520 ? 2.05 : 1.8);
     drawPoints();
     drawTarget();
   };
@@ -480,6 +486,12 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
     height = rect.height;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
+    // Beside the text on a wide screen, above it on a small one.
+    const wide = matchMedia("(min-width: 64rem)").matches;
+    centreX = width * (wide ? 0.72 : 0.5);
+    centreY = height * (wide ? 0.5 : 0.49);
+    spanX = width * (wide ? 0.54 : 1);
+    spanY = height * (wide ? 0.86 : 0.68);
     draw();
   };
 
@@ -594,8 +606,12 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
       b.goal = 0;
       target = order[index];
     },
+    reward() {
+      pile.slice(0, found()).forEach((b) => { b.goal = 0; });
+      rest();
+    },
     spot: (index) => ({ x: bags[order[index]].cx, y: bags[order[index]].cy }),
-    say(status, hint = restHint) {
+    say(status, hint = "") {
       write(statusEl, status);
       write(hintEl, hint);
     },

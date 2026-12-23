@@ -59,7 +59,7 @@ document.addEventListener("keydown", (event) => {
   const by = key === "ArrowRight" || key === "ArrowDown" ? 1 : -1;
   const { home } = shared;
   // Up and down keep scrolling the long pages, where people read with them.
-  if (!home && (key === "ArrowUp" || key === "ArrowDown")) return;
+  if (!home && /Up|Down/.test(key)) return;
   const now = performance.now();
   if (!event.repeat) {
     down = key;
@@ -71,8 +71,9 @@ document.addEventListener("keydown", (event) => {
     if (now - downAt > HOLD) home.hold();
     return;
   }
-  if (event.repeat && now - steppedAt < 170) return event.preventDefault();
-  const moved = home ? home.step(by) : stepSection(by);
+  const along = key === "ArrowUp" || key === "ArrowDown";
+  if (event.repeat && now - steppedAt < (home && along ? 420 : 170)) return event.preventDefault();
+  const moved = !home ? stepSection(by) : along ? home.step(by) : home.pick(by);
   if (!moved) return;
   steppedAt = now;
   event.preventDefault();

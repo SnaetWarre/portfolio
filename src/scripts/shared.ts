@@ -10,7 +10,7 @@ export interface Wave {
   width: number;
 }
 
-/** The pallet scene, as the list, the hold and the robot view see it. */
+/** The pallet scene, as the page, the hold and the robot view see it. */
 export interface Cell {
   /** How many sacks stand on the pallet. */
   readonly sacks: number;
@@ -27,6 +27,8 @@ export interface Cell {
   select(index: number): void;
   /** Bring one sack back, from the direction `from` in radians. */
   place(index: number, from: number): void;
+  /** Bring in the sack for a secret that was just found. */
+  reward(): void;
   /** Where a sack stands, in metres. */
   spot(index: number): { x: number; y: number };
   say(status: string, hint?: string): void;
@@ -34,14 +36,16 @@ export interface Cell {
   stop(): void;
 }
 
-/** The home page: the list of entries tied to the pallet. */
+/** The home page: one long scroll with the pallet on stage. */
 export interface Home {
   cell: Cell;
-  /** Step through the entries. False at either end. */
+  /** Go to the previous or next chapter. False when scrolling should do it. */
   step(by: 1 | -1): boolean;
-  /** Move the box in the list without changing the choice. */
+  /** Pick the next sack, or put the last one back. */
+  pick(by: 1 | -1): boolean;
+  /** Move the box in the menu without going anywhere. */
   mark(index: number): void;
-  /** Put the list and the pallet back on the chosen entry. */
+  /** Put the stage back to where the page is. */
   resume(): void;
   hold(): void;
   release(): void;
@@ -89,5 +93,6 @@ export const find = (name: Secret) => {
   if (finds.has(name)) return false;
   finds.add(name);
   write("portfolio-found", [...finds].join());
+  shared.home?.cell.reward();
   return true;
 };

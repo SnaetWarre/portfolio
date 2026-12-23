@@ -121,7 +121,7 @@ const statLabel = stylex.attrs(blogStyles.statisticLabel);
         <a {...stylex.attrs(portfolioStyles.link, portfolioStyles.skipLink, blogStyles.skipLink)} href="#article">Skip to article</a>
 
         <div {...stylex.attrs(portfolioStyles.page)}>
-        <TopLine trail={[{ label: "writing", href: `${basePath}#writing` }, { label: "proving raft in bend" }]} />
+        <TopLine trail={[{ label: "apolloon", href: `${basePath}#apolloon` }, { label: "proving raft in bend" }]} />
 
         <main {...stylex.attrs(portfolioStyles.column)} id="article" tabindex="-1">
             <article>
@@ -318,13 +318,12 @@ const statLabel = stylex.attrs(blogStyles.statisticLabel);
                         The source code and Bend proofs live at{" "}
                         <a {...link} href={repository} target="_blank">SnaetWarre/Apolloon24Hr</a>. For the story of
                         how the three-laptop setup ran during the race, see{" "}
-                        <a {...link} href={`${basePath}blog/raft-24-hour-race.html`}>Raft on three laptops at a 24-hour relay race</a>{" "}
-                        or the <a {...link} href={`${basePath}work/apolloon.html`}>Apolloon project page</a>.
+                        <a {...link} href={`${basePath}blog/raft-24-hour-race.html`}>Raft on three laptops at a 24-hour relay race</a>.
                     </p>
                 </div>
             </article>
 
-            <PageEnd href={`${basePath}blog/proving-raft-in-bend.html`} />
+            <PageEnd chapter="apolloon" />
         </main>
 
         <p {...stylex.attrs(portfolioStyles.column, portfolioStyles.footnote)}>Warre Snaet, 2026. Questions about this? <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">Email me</a>.</p>
