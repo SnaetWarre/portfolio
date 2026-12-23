@@ -8,13 +8,18 @@ import { basePath, showCv } from "../lib/paths";
 import { portfolioStyles } from "../styles/portfolioStyles";
 import StructuredData from "./StructuredData.astro";
 import { gitDates, person, personId, profileLinks, siteUrl, website, websiteId } from "../lib/site";
-import { experience, selectedWork, writing } from "../lib/projects";
+import { contact, experience, selectedWork, writing } from "../lib/projects";
 
 interface Props { experimental?: boolean; }
 const { experimental = false } = Astro.props;
 
 const base = basePath;
-const year = new Date().getFullYear();
+const sections = [
+  { id: "work", title: "Work", entries: experience },
+  { id: "projects", title: "Projects", entries: selectedWork },
+  { id: "writing", title: "Writing", entries: writing },
+  { id: "contact", title: "Contact", entries: contact },
+];
 
 const homeDates = gitDates("src/components/PortfolioHome.astro");
 const structuredData = [
@@ -45,53 +50,39 @@ const structuredData = [
     <StructuredData graph={structuredData} />
   </Fragment>
   <a {...stylex.attrs(portfolioStyles.link, portfolioStyles.skipLink)} href="#main">Skip to content</a>
-  <div {...stylex.attrs(portfolioStyles.page)}>
+  <div {...stylex.attrs(portfolioStyles.page, portfolioStyles.homePage)}>
     <TopLine home />
 
     <main {...stylex.attrs(portfolioStyles.homeLayout)} id="main" tabindex="-1">
-      <section {...stylex.attrs(portfolioStyles.intro)}>
+      <section {...stylex.attrs(portfolioStyles.homeIntro)}>
         <h1 {...stylex.attrs(portfolioStyles.introLine, portfolioStyles.introHeading)}>I'm Warre Snaet, a physical AI engineer from Mechelen, Belgium.</h1>
         <p {...stylex.attrs(portfolioStyles.introLine)}>I build AI vision for factory robots at <a {...stylex.attrs(portfolioStyles.link)} href="https://captic.com">Captic</a>.</p>
         <p {...stylex.attrs(portfolioStyles.introLine)}>I graduated in AI Engineering at Howest, with distinction.</p>
         <div {...stylex.attrs(portfolioStyles.buttonRow)}>
-          <button {...stylex.attrs(portfolioStyles.button)} type="button" data-copy-email>Copy email</button>
+          <button {...stylex.attrs(portfolioStyles.button)} type="button" data-copy-email><span {...stylex.attrs(portfolioStyles.rollingLabel)}>Copy email</span></button>
           {showCv && <a {...stylex.attrs(portfolioStyles.button)} href={`${base}cv.html`}>Read my CV</a>}
+          {showCv && <a {...stylex.attrs(portfolioStyles.button)} href={`${base}CV_Warre_Snaet_ATS.pdf`}>ATS CV (PDF)</a>}
         </div>
       </section>
 
       <PalletScene />
 
-      <section {...stylex.attrs(portfolioStyles.section)} aria-labelledby="work">
-        <h2 {...stylex.attrs(portfolioStyles.sectionHeading)} id="work">Work</h2>
-        <ProjectList projects={experience} />
-      </section>
-
-      <section {...stylex.attrs(portfolioStyles.section)} aria-labelledby="projects">
-        <h2 {...stylex.attrs(portfolioStyles.sectionHeading)} id="projects">Projects</h2>
-        <ProjectList projects={selectedWork} />
-      </section>
-
-      <section {...stylex.attrs(portfolioStyles.section)} aria-labelledby="writing">
-        <h2 {...stylex.attrs(portfolioStyles.sectionHeading)} id="writing">Writing</h2>
-        <ProjectList projects={writing} />
-      </section>
-
-      <footer {...stylex.attrs(portfolioStyles.section)} aria-labelledby="contact">
-        <h2 {...stylex.attrs(portfolioStyles.sectionHeading)} id="contact">Contact</h2>
-        <p {...stylex.attrs(portfolioStyles.introLine)}>If you have a question about any of this, send me an email at <a {...stylex.attrs(portfolioStyles.link)} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a>.</p>
-        <div {...stylex.attrs(portfolioStyles.buttonRow)}>
-          <button {...stylex.attrs(portfolioStyles.button)} type="button" data-copy-email>Copy email</button>
-          <a {...stylex.attrs(portfolioStyles.button)} href={profileLinks.linkedIn}>LinkedIn</a>
-          {showCv && <a {...stylex.attrs(portfolioStyles.button)} href={`${base}CV_Warre_Snaet_ATS.pdf`}>ATS CV (PDF)</a>}
-        </div>
-        <p {...stylex.attrs(portfolioStyles.footnote)}>Warre Snaet, {year}</p>
-      </footer>
+      {sections.map(({ id, title, entries }) => (
+        <section {...stylex.attrs(portfolioStyles.homeSection)} aria-labelledby={id}>
+          <h2 {...stylex.attrs(portfolioStyles.sectionHeading)} id={id}>{title}</h2>
+          <ProjectList projects={entries} />
+        </section>
+      ))}
     </main>
   </div>
 
   <div {...stylex.attrs(portfolioStyles.copyNotification)} id="copy-notification" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
   <script>
+    import "../scripts/home";
+    import { play } from "../scripts/sound";
+    import { relabel, settle } from "../scripts/spring";
+
     const portfolioEmailAddress = "warresnaet@icloud.com";
     let copyNotificationDismissalTimer: number | undefined;
 
@@ -107,8 +98,12 @@ const structuredData = [
 
     // Delegation also covers the new homepage DOM after client-side navigation.
     document.addEventListener("click", async (event) => {
-      if (!(event.target instanceof Element) || !event.target.closest("[data-copy-email]")) return;
+      const button = event.target instanceof Element && event.target.closest("[data-copy-email]");
+      if (!button) return;
       const emailWasCopied = await copyPortfolioEmailAddress();
+      void play(emailWasCopied ? "copied" : "grip");
+      const label = button.querySelector("span")!;
+      if (emailWasCopied) relabel(label, "Copied");
 
       const copyNotification = document.querySelector<HTMLDivElement>("#copy-notification");
       if (!copyNotification) return;
@@ -116,6 +111,7 @@ const structuredData = [
       copyNotification.textContent = emailWasCopied
         ? `Copied ${portfolioEmailAddress}`
         : `Copy failed. The address is ${portfolioEmailAddress}`;
+      if (copyNotification.hidden) settle(copyNotification, { opacity: 0, transform: "translateY(10px)" });
       copyNotification.hidden = false;
 
       if (copyNotificationDismissalTimer !== undefined) {
@@ -124,6 +120,7 @@ const structuredData = [
       if (emailWasCopied) {
         copyNotificationDismissalTimer = window.setTimeout(() => {
           copyNotification.hidden = true;
+          relabel(label, "Copy email");
         }, 4000);
       }
     });

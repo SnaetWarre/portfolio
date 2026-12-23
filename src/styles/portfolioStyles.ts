@@ -45,12 +45,17 @@ export const portfolioStyles = stylex.create({
     maxWidth: "96rem",
     padding: `${layoutTokens.pageInset} ${layoutTokens.pageInset} 6rem`,
   },
+  // Keeps the whole home list in view on a laptop.
+  homePage: {
+    paddingBlock: { default: null, [wide]: "clamp(1.5rem, 7vh, 6rem) 1.5rem" },
+  },
   column: {
     maxWidth: layoutTokens.column,
   },
 
   // The first row of every page: a trail of links, and the theme button.
   topline: {
+    position: "relative",
     display: "flex",
     flexWrap: "wrap",
     alignItems: "baseline",
@@ -114,6 +119,10 @@ export const portfolioStyles = stylex.create({
     textDecorationLine: "none",
     whiteSpace: "nowrap",
     cursor: "pointer",
+    // Down at once, back up on the spring.
+    transform: { default: null, ":active": "translateY(2px)" },
+    transition: "transform 240ms var(--settle)",
+    transitionDuration: { default: null, ":active": "0s" },
     ...focusRing,
   },
   buttonRow: {
@@ -143,55 +152,72 @@ export const portfolioStyles = stylex.create({
     lineHeight: 1.625,
   },
 
-  section: {
-    marginTop: "4.5rem",
-  },
   sectionHeading: {
-    margin: "0 0 0.75rem",
+    margin: { default: "0 0 0.75rem", [wide]: 0 },
     color: colorTokens.accent,
-    fontSize: "1rem",
+    fontSize: { default: "1rem", [wide]: "inherit" },
     fontWeight: 500,
-    lineHeight: "1.5rem",
-    scrollMarginTop: "1.5rem",
+    lineHeight: { default: "1.5rem", [wide]: "1.75rem" },
+    // On small screens the pallet covers the top of the page.
+    scrollMarginTop: { default: "calc(34svh + 5rem)", [wide]: "1.5rem" },
   },
 
-  // Home page: one column on small screens. On wide screens the text stays on
-  // the left and the pallet scene sits on the right, beside every section.
+  // Home page. On wide screens it is one screen: the list on the left, the
+  // pallet on the right, and the chosen entry's text below the pallet (see
+  // interaction.css). On small screens the pallet stays on top while the
+  // entries scroll past under it.
   homeLayout: {
-    maxWidth: { default: layoutTokens.column, [wide]: "none" },
+    position: "relative",
+    maxWidth: { default: layoutTokens.column, [wide]: layoutTokens.homeColumn },
+  },
+  homeIntro: {
+    marginTop: "2.75rem",
+    maxWidth: layoutTokens.column,
+  },
+  homeSection: {
     display: { default: "block", [wide]: "grid" },
-    gridTemplateColumns: { default: null, [wide]: `minmax(0, ${layoutTokens.column}) minmax(0, 1fr)` },
-    columnGap: { default: null, [wide]: "clamp(4rem, 8vw, 9rem)" },
-    alignItems: "start",
+    gridTemplateColumns: "5.5rem minmax(0, 1fr)",
+    columnGap: "1rem",
+    marginTop: { default: "3.5rem", [wide]: "1.5rem" },
+  },
+  rollingLabel: {
+    display: "inline-block",
+    // An inline block does not pick up its parent's underline by itself.
+    textDecoration: "inherit",
+    textUnderlineOffset: "inherit",
   },
   scene: {
-    marginBlockStart: { default: "3rem", [wide]: "2.5rem" },
-    gridColumn: { default: null, [wide]: 2 },
-    // One row per section of the home page.
-    gridRow: { default: null, [wide]: "1 / span 6" },
-    alignSelf: "stretch",
-  },
-  sceneSticky: {
-    position: { default: null, [wide]: "sticky" },
-    insetBlockStart: "1.5rem",
+    position: { default: "relative", [wide]: "fixed", "@media (max-width: 71.99rem) and (min-height: 35rem)": "sticky" },
+    insetBlockStart: 0,
+    zIndex: { default: 1, [wide]: "auto" },
+    insetInlineStart: { default: null, [wide]: layoutTokens.sceneStart },
+    insetInlineEnd: { default: null, [wide]: 0 },
+    // Below the readout there is room for the chosen entry's text.
+    height: { default: "auto", [wide]: `calc(100dvh - ${layoutTokens.detailHeight})` },
+    display: "flex",
+    flexDirection: "column",
+    marginBlockStart: { default: "1.5rem", [wide]: 0 },
+    paddingBlockEnd: { default: "0.75rem", [wide]: 0 },
+    backgroundColor: { default: colorTokens.background, [wide]: "transparent" },
   },
   sceneCanvas: {
     display: "block",
     width: "100%",
-    height: { default: "auto", [wide]: "clamp(26rem, calc(100vh - 15rem), 46rem)" },
-    aspectRatio: { default: "1 / 0.92", [wide]: "auto" },
-    maxHeight: { default: "30rem", [wide]: "none" },
+    height: { default: "clamp(11rem, 34svh, 22rem)", [wide]: 0 },
+    flexGrow: { default: 0, [wide]: 1 },
+    minHeight: 0,
     cursor: { default: "grab", ":active": "grabbing" },
     touchAction: "pan-y",
+    userSelect: "none",
+    WebkitTouchCallout: "none",
   },
   readout: {
-    marginBlockStart: "0.5rem",
-  },
-  readoutStatus: {
     display: "flex",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    gap: "0.25rem 1rem",
+    gap: "0.125rem 1rem",
+    maxWidth: { default: null, [wide]: layoutTokens.detailWidth },
+    paddingInlineEnd: { default: null, [wide]: "1.5rem" },
   },
   readoutHint: {
     color: colorTokens.mutedForeground,
@@ -200,11 +226,11 @@ export const portfolioStyles = stylex.create({
     display: "flex",
     flexWrap: "wrap",
     gap: "0.25rem 1.25rem",
-    margin: "0.375rem 0 0",
+    width: "100%",
+    margin: 0,
     fontFamily: typographyTokens.monospaceFont,
     fontSize: "0.75rem",
     fontVariantNumeric: "tabular-nums",
-    transition: "opacity 200ms ease-out",
   },
   poseItem: {
     display: "flex",
@@ -219,7 +245,7 @@ export const portfolioStyles = stylex.create({
 
   projectList: {
     display: "grid",
-    gap: "1.75rem",
+    gap: { default: "1.75rem", [wide]: 0 },
     margin: 0,
     padding: 0,
     listStyle: "none",
@@ -228,7 +254,7 @@ export const portfolioStyles = stylex.create({
     margin: 0,
     fontSize: "0.875rem",
     fontWeight: 500,
-    lineHeight: "1.25rem",
+    lineHeight: { default: "1.25rem", [wide]: "1.75rem" },
   },
   rowLink: {
     color: colorTokens.foreground,

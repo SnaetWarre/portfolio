@@ -1,0 +1,274 @@
+/* What the scripts in src/scripts need: one motion style, the detection box,
+   and the parts of the home page that depend on the chosen entry. */
+:root {
+  /* A critically damped spring. It starts at once and never overshoots, like
+     the springs in scripts/spring.ts. */
+  --settle: linear(0, 0.062 5%, 0.191 10%, 0.337 15%, 0.475 20%, 0.594 25%, 0.769 35%, 0.874 45%, 0.952 60%, 0.983 75%, 1);
+}
+
+/* The sound control and the pallet do nothing without scripts. */
+@media (scripting: none) {
+  [data-needs-script],
+  [data-pallet-scene] {
+    display: none !important;
+  }
+  [data-entry] {
+    margin-bottom: 1.75rem;
+  }
+}
+
+/* Section steps move focus here, so Tab carries on from this spot. */
+:is(h1, h2)[tabindex="-1"]:focus-visible {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: 4px;
+}
+
+/* ---- the detection box ---- */
+
+.brackets {
+  --arm: 7px;
+  --line: linear-gradient(currentColor, currentColor);
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+  color: rgb(var(--ink));
+  background:
+    var(--line) 0 0 / var(--arm) 1px, var(--line) 0 0 / 1px var(--arm),
+    var(--line) 100% 0 / var(--arm) 1px, var(--line) 100% 0 / 1px var(--arm),
+    var(--line) 0 100% / var(--arm) 1px, var(--line) 0 100% / 1px var(--arm),
+    var(--line) 100% 100% / var(--arm) 1px, var(--line) 100% 100% / 1px var(--arm);
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px rgb(var(--ink) / 12%);
+}
+.brackets[data-on] {
+  opacity: 1;
+}
+.brackets[data-secret-box] {
+  color: rgb(var(--accent));
+}
+.brackets span {
+  position: absolute;
+  top: 0;
+  color: rgb(var(--muted));
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  white-space: pre;
+}
+@media (max-width: 71.99rem) {
+  .brackets span {
+    display: none;
+  }
+}
+@media print {
+  .brackets,
+  .rail,
+  .robot-exit {
+    display: none;
+  }
+}
+
+/* ---- home: the chosen entry ---- */
+
+@media (min-width: 72rem) and (scripting: enabled) {
+  /* Every description stays in the page for search and screen readers. Only the
+     chosen one is painted, in the space under the pallet. The old one leaves
+     before the new one arrives. */
+  [data-detail] {
+    position: fixed;
+    inset-inline-start: calc(clamp(1.5rem, 6.5vw, 6rem) + 32.5rem + clamp(2.5rem, 5vw, 6rem));
+    inset-inline-end: 1.5rem;
+    inset-block-start: calc(100dvh - 12.25rem);
+    max-width: 42rem;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(6px);
+  }
+  [data-on] > [data-detail] {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    transition: opacity 260ms var(--settle), transform 260ms var(--settle);
+  }
+  [data-live] [data-detail] {
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+  /* During the show the readout has the space to itself. */
+  [data-pose] {
+    transform-origin: 0 0;
+    transition: transform 400ms var(--settle);
+  }
+  [data-live] [data-pose] {
+    transform: translateY(0.75rem) scale(1.9);
+  }
+}
+
+/* ---- contents beside long pages ---- */
+
+.rail {
+  display: none;
+}
+@media (min-width: 72rem) {
+  .rail {
+    position: fixed;
+    top: clamp(1.5rem, 6.5vw, 6rem);
+    left: calc(clamp(1.5rem, 6.5vw, 6rem) + 26rem + clamp(4rem, 8vw, 9rem));
+    display: grid;
+    justify-items: start;
+    gap: 0.375rem;
+    max-width: 24rem;
+  }
+  .rail a {
+    color: rgb(var(--muted));
+    text-decoration: none;
+  }
+  .rail a:hover {
+    color: rgb(var(--ink));
+  }
+  .rail a:focus-visible {
+    outline: 2px solid rgb(var(--ink));
+    outline-offset: 2px;
+  }
+}
+/* The rail replaces the list inside the article. */
+@media (min-width: 72rem) and (scripting: enabled) {
+  nav[aria-labelledby="contents-title"] {
+    display: none;
+  }
+}
+
+/* ---- robot view ---- */
+
+.robot-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  width: 0;
+  height: 0;
+}
+.scan-line {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 1px;
+  background: rgb(var(--ink));
+  pointer-events: none;
+}
+.robot-exit {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--accent));
+  font: inherit;
+  cursor: pointer;
+}
+.robot-exit:focus-visible {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: 2px;
+}
+
+/* ---- secrets ---- */
+
+[data-secret] {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  [data-secret]:hover {
+    color: rgb(var(--accent));
+  }
+}
+.find-note {
+  position: fixed;
+  right: clamp(1.5rem, 6.5vw, 6rem);
+  bottom: 1.5rem;
+  z-index: 20;
+  max-width: min(26rem, calc(100% - 3rem));
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--paper));
+}
+.find-note span {
+  margin-left: 1ch;
+  color: rgb(var(--muted));
+}
+li:has(> .verdict) {
+  position: relative;
+}
+.verdict {
+  position: absolute;
+  right: -1.25rem;
+  bottom: 0;
+  color: rgb(var(--accent));
+}
+
+.cluster {
+  margin: 0 0 2rem;
+  padding: 0.75rem;
+  border: 1px solid rgb(var(--line));
+}
+.cluster-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+}
+/* The network cable the packets travel along. */
+.cluster-row::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  left: 16.7%;
+  right: 16.7%;
+  border-top: 1px solid rgb(var(--line));
+}
+.cluster-row i {
+  position: absolute;
+  top: calc(0.5rem - 1px);
+  left: -2px;
+  width: 4px;
+  height: 4px;
+  background: rgb(var(--accent));
+}
+.cluster button {
+  border: 1px solid rgb(var(--control-border));
+  border-radius: 0;
+  background: rgb(var(--control));
+  color: rgb(var(--ink));
+  font: inherit;
+  cursor: pointer;
+}
+.cluster button:focus-visible {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: 2px;
+}
+.cluster-row button {
+  padding: 0.375rem 0.5rem;
+  background: none;
+  font-size: 0.75rem;
+  text-align: left;
+  white-space: pre-line;
+}
+.cluster-row button[data-role="leader"] {
+  border-color: rgb(var(--accent));
+  color: rgb(var(--accent));
+}
+.cluster-row button[data-role="unplugged"] {
+  border-style: dashed;
+  color: rgb(var(--muted));
+}
+.cluster-line {
+  min-height: 3lh;
+  margin: 0.75rem 0;
+  color: rgb(var(--text));
+}
+.cluster-press {
+  height: 1.75rem;
+  padding: 0 0.5rem;
+}

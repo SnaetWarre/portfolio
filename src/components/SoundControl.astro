@@ -1,0 +1,11 @@
+---
+import * as stylex from "@stylexjs/stylex";
+import { portfolioStyles } from "../styles/portfolioStyles";
+---
+
+<button {...stylex.attrs(portfolioStyles.textButton, portfolioStyles.link)} type="button" data-sound-toggle data-needs-script aria-label="Turn sound on"><span {...stylex.attrs(portfolioStyles.rollingLabel)}>sound</span></button>
+<span {...stylex.attrs(portfolioStyles.trailSeparator)} data-needs-script aria-hidden="true">/</span>
+
+<script>
+  import "../scripts/feel";
+</script>

@@ -12,12 +12,14 @@ const { projects } = Astro.props;
 
 <ul {...stylex.attrs(portfolioStyles.projectList)} role="list">
   {projects.map((project) => (
-    <li>
+    <li data-entry>
       <h3 {...stylex.attrs(portfolioStyles.rowHeading)}>
         <a {...stylex.attrs(portfolioStyles.rowLink)} href={project.href}>{project.title}</a>
       </h3>
-      {project.context && <p {...stylex.attrs(portfolioStyles.rowRole)}>{project.context}</p>}
-      <p {...stylex.attrs(portfolioStyles.rowText)}>{project.description}</p>
+      <div data-detail>
+        {project.context && <p {...stylex.attrs(portfolioStyles.rowRole)}>{project.context}</p>}
+        <p {...stylex.attrs(portfolioStyles.rowText)}>{project.description}</p>
+      </div>
     </li>
   ))}
 </ul>

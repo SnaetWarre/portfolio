@@ -19,13 +19,13 @@ export const experience: Project[] = [
     title: "Medical imaging at 2Ai IPCA",
     context: "AI and software engineering intern, Portugal",
     href: `${basePath}work/medical-imaging.html`,
-    description: "I wrote a Python pipeline that reads the measurements burned into echocardiography DICOM studies with OCR, extracts ECG traces, and finds the video frame each measurement image came from. That last step is an image similarity search, and it took most of the run time. I sped up the frame preparation and rewrote OpenCV's ECC alignment in PyTorch so it runs in batches on the GPU. Together, that made the search 14.9 times faster on a benchmark of 39 images, from 1182 to 80 seconds. A review tool lets a person check every value. It was an international internship, working with real clinical imaging data.",
+    description: "I wrote a Python pipeline that reads the measurements burned into echocardiography DICOM studies with OCR, extracts ECG traces, and finds the video frame each measurement image came from. Rewriting OpenCV's ECC alignment for the GPU and speeding up the frame preparation made that search 14.9 times faster on a benchmark of 39 images, from 1182 to 80 seconds.",
   },
   {
     title: "Apolloon 24-hour run system",
     context: "software engineer, paid client work",
     href: `${basePath}work/apolloon.html`,
-    description: "It counts laps for a 24-hour relay on three laptops on the event's own network, with no cloud. Each laptop holds the whole race in SQLite. The laptops find each other through UDP broadcasts and elect a leader by majority vote with Raft. A change counts once two of the three laptops store it, so any one laptop can die without losing a lap. After the 2026 race I rewrote it from Electron to Rust, and the code is now open source. I built it alone.",
+    description: "It counts laps for a 24-hour relay on three laptops on the event's own network, with no cloud. A change counts once two of the three laptops store it, so any one laptop can die without losing a lap. After the 2026 race I rewrote it from Electron to Rust, and the code is now open source. I built it alone.",
   },
 ];
 
@@ -62,6 +62,14 @@ export const writing: Project[] = [
     context: "blog post",
     href: `${basePath}blog/blog.html`,
     description: "It covers my bachelor project. It starts with the semi-supervised training and ends with the model running offline on a phone.",
+  },
+];
+
+export const contact: Project[] = [
+  {
+    title: "warresnaet@icloud.com",
+    href: "mailto:warresnaet@icloud.com",
+    description: "If you have a question about any of this, send me an email.",
   },
 ];
 

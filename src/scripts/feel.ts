@@ -1,0 +1,101 @@
+// Loaded on every page: sound, keys, the way a page arrives, and the doors to
+// everything that only loads when someone asks for it.
+import { robotView, shared } from "./shared";
+import { startRail, stepSection } from "./rail";
+import { loadCues, play, setSound, soundOn } from "./sound";
+import { relabel, settle } from "./spring";
+
+/* ---- sound switch ---- */
+
+const soundToggle = () => document.querySelector<HTMLButtonElement>("[data-sound-toggle]");
+function showSound(): void {
+  const toggle = soundToggle();
+  if (!toggle) return;
+  // Like the theme button, it names what it switches to.
+  relabel(toggle.querySelector("span")!, soundOn() ? "mute" : "sound");
+  toggle.setAttribute("aria-label", soundOn() ? "Mute sound" : "Turn sound on");
+}
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const hit = event.target.closest<HTMLElement>("button, a[href], [data-secret]");
+  // No sounds on a page without a way to mute them.
+  if (!hit || !soundToggle()) return;
+  if (hit.matches("[data-sound-toggle]")) {
+    setSound(!soundOn());
+    showSound();
+    void play("copied");
+  } else if (hit.dataset.secret) {
+    // Someone selecting text isn't looking for a secret.
+    if (!getSelection()?.isCollapsed) return;
+    void import("./secrets").then(({ reveal }) => reveal(hit));
+  } else if (hit.matches("[data-theme-toggle]")) {
+    void play("latch", 1);
+  } else if (!hit.matches("[data-copy-email], [data-quiet], .robot-exit")) {
+    void play(hit.matches("button") ? "grip" : "tick");
+  }
+});
+
+/* ---- keys ---- */
+
+const OWN_KEYS = "input, textarea, select, audio, video, iframe, [contenteditable], [role=slider], [role=tab], [role=menu], [role=listbox], [role=grid]";
+/** True when the arrow would scroll something sideways or belongs to a control. */
+function busy(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.closest(OWN_KEYS)) return true;
+  for (let el: Element | null = target; el; el = el.parentElement) {
+    if (el.scrollWidth > el.clientWidth + 1 && (el === document.documentElement || /auto|scroll/.test(getComputedStyle(el).overflowX))) return true;
+  }
+  return false;
+}
+
+const HOLD = 450;
+let down = "", downAt = 0, steppedAt = 0;
+document.addEventListener("keydown", (event) => {
+  const { key } = event;
+  if (key === "Escape") return shared.home?.halt();
+  if (!/^Arrow/.test(key) || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  if (busy(event.target)) return;
+  const by = key === "ArrowRight" || key === "ArrowDown" ? 1 : -1;
+  const { home } = shared;
+  // Up and down keep scrolling the long pages, where people read with them.
+  if (!home && (key === "ArrowUp" || key === "ArrowDown")) return;
+  const now = performance.now();
+  if (!event.repeat) {
+    down = key;
+    downAt = now;
+  } else if (down !== key) return;
+  // A key that repeats for this long is a real hold.
+  if (home && key === "ArrowRight" && event.repeat) {
+    event.preventDefault();
+    if (now - downAt > HOLD) home.hold();
+    return;
+  }
+  if (event.repeat && now - steppedAt < 170) return event.preventDefault();
+  const moved = home ? home.step(by) : stepSection(by);
+  if (!moved) return;
+  steppedAt = now;
+  event.preventDefault();
+  if (!home) void play("servo", by);
+});
+document.addEventListener("keyup", (event) => {
+  if (event.key !== down) return;
+  down = "";
+  shared.home?.release();
+});
+
+/* ---- page changes ---- */
+
+let direction = 1;
+document.addEventListener("astro:before-preparation", (event) => {
+  direction = event.direction === "back" ? -1 : 1;
+});
+document.addEventListener("astro:after-swap", () => {
+  settle(document.querySelector("main"), { opacity: 0, transform: `translateX(${direction * 14}px)` });
+});
+document.addEventListener("astro:page-load", () => {
+  showSound();
+  startRail();
+  if (robotView()) void import("./robot").then(({ mount }) => mount(true));
+  if (soundOn()) void loadCues();
+});

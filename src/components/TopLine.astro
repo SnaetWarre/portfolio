@@ -1,5 +1,7 @@
 ---
 import * as stylex from "@stylexjs/stylex";
+import "../styles/interaction.css";
+import SoundControl from "./SoundControl.astro";
 import ThemeControl from "./ThemeControl.astro";
 import { basePath, showCv } from "../lib/paths";
 import { profileLinks } from "../lib/site";
@@ -18,6 +20,8 @@ interface Props {
 }
 
 const { home = false, trail = [] } = Astro.props;
+// The CV keeps its own plain toolbar.
+const isCv = trail[0]?.label === "cv";
 const crumbs: Crumb[] = home
   ? [
       { label: "warre snaet" },
@@ -28,7 +32,7 @@ const crumbs: Crumb[] = home
   : [{ label: "warre snaet", href: basePath }, ...trail];
 ---
 
-<div {...stylex.attrs(portfolioStyles.topline, portfolioStyles.column)}>
+<div {...stylex.attrs(portfolioStyles.topline, portfolioStyles.column)} data-topline>
   <nav aria-label="Site">
     <ol {...stylex.attrs(portfolioStyles.trail)}>
       {crumbs.map((crumb, index) => (
@@ -43,6 +47,7 @@ const crumbs: Crumb[] = home
   </nav>
   <div {...stylex.attrs(portfolioStyles.trail)}>
     <slot />
+    {!isCv && <SoundControl />}
     <ThemeControl />
   </div>
 </div>
