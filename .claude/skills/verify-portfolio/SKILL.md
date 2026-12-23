@@ -44,8 +44,8 @@ $S/check.mjs http://127.0.0.1:4399/portfolio/ /tmp/verify-portfolio/evidence/$(d
 
 Useful flags:
 
-- `--pages "",work/medical-imaging.html,cv.html` checks only these paths. `""` is the home page.
-- `--widths 1920,1280,900,390` sets the window widths. 860 px is the breakpoint where layouts switch to one column, so 900 and 390 cover both sides of it.
+- `--pages "",blog/ecc-on-the-gpu.html,cv.html` checks only these paths. `""` is the home page.
+- `--widths 1920,1280,900,390` sets the window widths. The home page puts the pallet beside the text from 1024 px (64rem), so 1280 and 900 cover both sides of it.
 - `--schemes light,dark` covers both themes.
 - `--full` captures the whole page instead of the first screen. Use it to look at sections further down.
 - `--eval "<js>"` runs an expression after load. Use it to click as a user would, for example `document.querySelector('[data-theme-toggle]').click()`. The return value is printed as `eval-result`. If the click navigates, the checks and screenshot run on the new page and the output shows `now at <url>`.
@@ -69,7 +69,7 @@ A clean report is not the whole proof. Open the PNGs of the pages you changed an
 
 ## Evidence
 
-Put every run in `/tmp/verify-portfolio/evidence/<name>/`. A run directory holds the PNGs (`work_medical-imaging__1920-light.png`) and `report.json`, which lists every page, width, scheme, final URL and problem. For a fix, keep a `before` run and an `after` run and compare the same file names.
+Put every run in `/tmp/verify-portfolio/evidence/<name>/`. A run directory holds the PNGs (`blog_ecc-on-the-gpu__1920-light.png`) and `report.json`, which lists every page, width, scheme, final URL and problem. For a fix, keep a `before` run and an `after` run and compare the same file names.
 
 Proof standards:
 

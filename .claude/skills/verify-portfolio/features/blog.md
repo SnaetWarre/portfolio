@@ -1,6 +1,6 @@
 # Blog post
 
-`blog/blog.html` is the long write-up on semi-supervised plant disease detection in Rust. It has headings, paragraphs, figures and KaTeX formulas, and is linked from the Writing section of the home page.
+`blog/blog.html` is the long write-up on semi-supervised plant disease detection in Rust. It has headings, paragraphs, figures and KaTeX formulas, and is linked from the plants chapter of the home page.
 
 ## Sub-features
 
@@ -11,7 +11,7 @@
 
 ## How to get to it (user POV)
 
-- Click the entry in the Writing section of the home page (`#writing`).
+- Click `How I built it` in the plants chapter of the home page (`#plants`).
 - Open `/portfolio/blog/blog.html`.
 
 ## Driving it with check.mjs

@@ -138,7 +138,7 @@ async function open(name, path, { width = 1440, height = 900, touch = false, sti
       writeFileSync(`${outDir}/${name}-${label}.png`, Buffer.from(data, "base64"));
     },
     state: () => page.eval(() => ({
-      on: [...document.querySelectorAll("[data-entry]")].findIndex((e) => e.hasAttribute("data-on")),
+      chapter: document.querySelector("[data-menu] [aria-current]")?.textContent ?? "top",
       status: document.querySelector("[data-status]")?.textContent,
       hint: document.querySelector("[data-hint]")?.textContent,
       live: !!document.querySelector("[data-live]"),
@@ -157,50 +157,84 @@ async function open(name, path, { width = 1440, height = 900, touch = false, sti
 const scenarios = {
   async keys() {
     const page = await open("keys", "");
+    const status = async () => (await page.state()).status;
+    const down = async () => {
+      await page.tap("ArrowDown");
+      await sleep(1500);
+      return page.state();
+    };
     assert.deepEqual((await page.state()).audio, [], "no audio on load");
     await page.tap("ArrowRight");
-    await page.tap("ArrowDown");
-    let s = await page.state();
-    assert.equal(s.on, 2);
-    assert.match(s.focus, /Apolloon/);
-    assert.match(s.hint, /Hold →/);
+    await page.tap("ArrowRight");
+    assert.equal(await status(), "Sack 3 of 20");
     await page.tap("ArrowLeft");
-    assert.equal((await page.state()).on, 1);
+    assert.equal(await status(), "Sack 2 of 20");
     for (const modifiers of [1, 2, 4, 8]) await page.tap("ArrowRight", { modifiers });
-    assert.equal((await page.state()).on, 1, "modifier shortcuts are left alone");
+    assert.equal(await status(), "Sack 2 of 20", "modifier shortcuts are left alone");
     await page.eval(() => {
       const field = document.createElement("input");
       field.id = "field";
-      document.body.append(field);
+      document.querySelector("header").append(field);
       field.focus();
     });
     await page.tap("ArrowRight");
-    assert.equal((await page.state()).on, 1, "form fields keep their arrows");
+    assert.equal(await status(), "Sack 2 of 20", "form fields keep their arrows");
     await page.eval(() => document.querySelector("#field").remove());
-    for (let i = 0; i < 12; i++) await page.tap("ArrowDown");
-    s = await page.state();
-    assert.equal(s.on, 8, "stops at the last entry");
+
+    assert.equal((await down()).chapter, "captic");
+    assert.equal((await down()).chapter, "medical");
+    await page.click("[data-race]");
+    assert.equal(await page.eval(() => document.getAnimations().filter((a) => a.effect.target?.matches("[data-bar]")).length), 2, "the race runs");
+    await sleep(700);
+    await page.shot("race");
+    assert.equal((await down()).chapter, "award");
+    assert.equal((await down()).chapter, "apolloon");
+    await page.until(() => document.querySelector(".cluster-row button"));
+    await page.click(".cluster-row button");
+    await page.until(() => /wins term 2/.test(document.querySelector(".cluster-line").textContent), 9000);
+    await sleep(500);
+    await page.shot("unplugged");
+    assert.equal((await down()).chapter, "plants");
+    let s = await down();
+    assert.equal(s.chapter, "contact");
+    s = await down();
+    assert.equal(s.chapter, "contact", "stops at the last chapter");
+    assert.equal(s.status, "Sack 20 of 20", "the robot is done when the page is");
+    await page.shot("end");
     assert.equal(s.live, false, "taps never start the show");
     assert.deepEqual(s.audio, [], "no audio while sound is off");
-    await sleep(900);
-    await page.shot("last-entry");
-    for (let i = 0; i < 7; i++) await page.tap("ArrowUp");
+    for (let i = 0; i < 4; i++) {
+      await page.tap("ArrowUp");
+      await sleep(1000);
+    }
+    assert.equal((await page.state()).chapter, "medical", "up goes back");
+    await page.eval(() => document.querySelector("#medical a").focus());
     await page.tap("Enter");
-    await page.until(() => location.pathname.endsWith("medical-imaging.html"));
-    // On a long page left and right walk the sections, up and down just scroll.
-    await sleep(400);
+    await page.until(() => location.pathname.endsWith("ecc-on-the-gpu.html"));
+    // On an article left and right walk the sections, up and down just scroll.
+    await sleep(500);
     await page.tap("ArrowRight");
-    await sleep(700);
+    await sleep(900);
     s = await page.state();
-    assert.match(s.focus, /Measurements stuck/);
     assert.ok(s.scroll > 100);
     const scrolled = await page.eval(() => {
       const event = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
       document.body.dispatchEvent(event);
       return event.defaultPrevented;
     });
-    assert.equal(scrolled, false, "arrow scrolling still works on long pages");
-    return page;
+    assert.equal(scrolled, false, "arrow scrolling still works in articles");
+  },
+
+  async "old-links"() {
+    const page = await open("old-links", "work/apolloon.html");
+    await page.until(() => location.hash === "#apolloon" && document.querySelector("[data-menu] [aria-current]")?.textContent === "apolloon");
+    await sleep(900);
+    await page.shot("landed");
+    const gap = await page.eval(() => {
+      const box = document.querySelector("#apolloon > div").getBoundingClientRect();
+      return Math.abs(box.top + box.height / 2 - innerHeight / 2);
+    });
+    assert.ok(gap < 60, `lands with the chapter in the middle, off by ${gap}`);
   },
 
   async "full-hold"() {
@@ -227,16 +261,19 @@ const scenarios = {
     assert.equal(s.live, false);
     assert.equal(s.robot, true);
     // It follows you to other pages, and the way out works.
-    await page.follow('a[href$="work/apolloon.html"]');
+    await page.eval(() => document.querySelector("#medical").scrollIntoView({ behavior: "instant" }));
+    await sleep(1200);
+    await page.shot("robot-medical");
+    await page.follow('#medical a[href$="ecc-on-the-gpu.html"]');
     await sleep(1300);
-    const link = await page.centre('a[href$="Apolloon24Hr"]');
+    const link = await page.centre("[data-secret=nudge]");
     await page.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...link });
     await sleep(1200);
     await page.shot("robot-article");
     assert.equal((await page.state()).robot, true);
     await page.click(".robot-exit");
     assert.equal((await page.state()).robot, false);
-    await page.follow('a[href$="/portfolio/"]');
+    await page.follow('[data-topline] a[href$="/portfolio/"]');
     s = await page.state();
     assert.equal(s.robot, false);
     return `${flat} frame requests in one second of the busiest part`;
@@ -252,7 +289,7 @@ const scenarios = {
     await page.shot("released");
     await page.tap("ArrowRight");
     s = await page.state();
-    assert.equal(s.on, 2, "keys work right after a release");
+    assert.equal(s.status, "Sack 3 of 20", "keys work right after a release");
   },
 
   async "blur-and-mute"() {
@@ -288,7 +325,7 @@ const scenarios = {
     }));
     assert.equal(frames, 0, "nothing animates at rest");
     await page.tap("ArrowRight");
-    assert.equal((await page.state()).on, 1);
+    assert.equal((await page.state()).status, "Sack 2 of 20");
     await page.hold("ArrowRight", 2400);
     await sleep(300);
     const s = await page.state();
@@ -296,6 +333,14 @@ const scenarios = {
     assert.equal(s.robot, true, "the same ending without the show");
     assert.equal(await page.eval(() => document.getAnimations().length), 0);
     await page.shot("robot-view");
+    // Every chapter is one step away, with nothing moving.
+    for (const chapter of ["captic", "medical", "award", "apolloon", "plants", "contact"]) {
+      await page.tap("ArrowDown");
+      await sleep(300);
+      assert.equal((await page.state()).chapter, chapter);
+      await page.shot(chapter);
+    }
+    assert.equal(await page.eval(() => getComputedStyle(document.querySelector("#medical button")).display), "none", "no race without motion");
   },
 
   async navigation() {
@@ -310,7 +355,9 @@ const scenarios = {
     await sleep(800);
     const before = await loops();
     for (let i = 0; i < 3; i++) {
-      await page.follow('a[href$="blog/raft-24-hour-race.html"]');
+      await page.eval(() => document.querySelector('a[href$="blog/raft-24-hour-race.html"]').click());
+      await page.until(() => location.pathname.endsWith("race.html"));
+      await sleep(400);
       assert.equal(await page.eval(() => document.querySelectorAll(".rail").length), 1);
       await page.eval(() => history.back());
       await page.until(() => location.pathname.endsWith("/portfolio/"));
@@ -321,32 +368,39 @@ const scenarios = {
     const after = await loops();
     assert.ok(after < 1.3, `one loop, not several: ${before} then ${after}`);
     await page.eval(() => document.activeElement.blur());
-    const from = (await page.state()).on;
     await page.tap("ArrowRight");
-    assert.equal((await page.state()).on, from + 1, "one step per key press");
+    assert.equal((await page.state()).status, "Sack 2 of 20", "one step per key press");
     // Leaving in the middle of a hold cleans up.
     const holding = page.hold("ArrowRight", 3500);
     await sleep(2000);
     assert.equal((await page.state()).live, true);
-    await page.eval(() => document.querySelector('a[href$="work/apolloon.html"]').click());
+    await page.eval(() => document.querySelector('a[href$="ecc-on-the-gpu.html"]').click());
     await holding;
     const s = await page.state();
-    assert.match(s.path, /apolloon/);
+    assert.match(s.path, /ecc/);
     assert.equal(s.robot, false);
     return `${before.toFixed(2)} loops at first, ${after.toFixed(2)} after three round trips`;
   },
 
   async mouse() {
     const page = await open("mouse", "", { dark: true });
-    const move = async (selector) => {
-      const p = await page.centre(selector);
-      await page.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x - 9, y: p.y });
-      await page.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...p });
-    };
-    await move('a[href$="ecc-on-the-gpu.html"]');
-    assert.equal((await page.state()).on, 6, "pointing at an entry picks its sack");
-    await sleep(900);
-    await page.shot("hover");
+    // The menu glides to a chapter and puts it in the address.
+    await page.click('[data-menu] a[href="#award"]');
+    await sleep(1600);
+    assert.equal((await page.state()).chapter, "award");
+    assert.equal(await page.eval(() => location.hash), "#award");
+    await page.shot("menu");
+    await page.click('header a[href="#top"]');
+    await sleep(1800);
+    assert.equal((await page.state()).scroll, 0);
+    await page.click('[data-menu] a[href="#captic"]');
+    await sleep(1000);
+    const count = async () => Number((await page.state()).status.match(/Sack (\d+)/)[1]);
+    const before = await count();
+    await page.click("[data-pick]");
+    assert.equal(await count(), before + 1, "one pick per click");
+    await page.click('header a[href="#top"]');
+    await sleep(1000);
     // Copy email says so in place, then puts its label back.
     await page.cdp("Browser.grantPermissions", { permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] }).catch(() => {});
     await page.click("[data-copy-email]");
@@ -354,7 +408,7 @@ const scenarios = {
     const copied = await page.eval(() => [document.querySelector("[data-copy-email]").textContent, document.querySelector("#copy-notification").textContent]);
     assert.deepEqual(copied, ["Copied", "Copied warresnaet@icloud.com"]);
     // A drag turns the pallet and is neither a pick nor a hold.
-    const p = await page.centre("canvas");
+    const p = { x: 1000, y: 450 };
     await page.cdp("Input.dispatchMouseEvent", { type: "mousePressed", ...p, button: "left", clickCount: 1 });
     for (let i = 1; i <= 20; i++) {
       await page.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x + i * 6, y: p.y, button: "left", buttons: 1 });
@@ -362,19 +416,26 @@ const scenarios = {
     }
     await page.cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x: p.x + 120, y: p.y, button: "left", clickCount: 1 });
     let s = await page.state();
-    assert.equal(s.on, 6);
+    assert.equal(s.status, "Sack 1 of 20");
     assert.equal(s.live, false);
+    // A wheel over the stage still scrolls the page.
+    await page.cdp("Input.dispatchMouseEvent", { type: "mouseWheel", ...p, deltaX: 0, deltaY: 300 });
+    await sleep(400);
+    assert.ok((await page.state()).scroll > 100, "the stage never traps the wheel");
     await page.click("[data-theme-toggle]");
     await sleep(1200);
     assert.equal(await page.eval(() => document.documentElement.dataset.theme), "light");
     await sleep(3000);
     assert.equal(await page.eval(() => document.querySelector("[data-copy-email]").textContent), "Copy email");
-    // Back from an entry's page, the robot still holds that sack.
-    await page.follow('a[href$="ecc-on-the-gpu.html"]');
+    // Back from an article, the page is where you left it.
+    await page.click('[data-menu] a[href="#apolloon"]');
+    await page.until(() => document.querySelector(".cluster-row button"));
+    await sleep(1800);
+    await page.follow('#apolloon a[href$="proving-raft-in-bend.html"]');
     await page.eval(() => history.back());
     await page.until(() => location.pathname.endsWith("/portfolio/"));
-    await sleep(500);
-    assert.equal((await page.state()).on, 6);
+    await sleep(900);
+    assert.equal((await page.state()).chapter, "apolloon");
   },
 
   async "no-script"() {
@@ -383,9 +444,9 @@ const scenarios = {
     await page.cdp("Page.navigate", { url: baseUrl });
     await sleep(1200);
     await page.shot("home");
-    // The DOM is still readable through CDP: no scene, every description painted.
+    // The DOM is still readable through CDP: no stage, every chapter in reading order.
     const { root } = await page.cdp("DOM.getDocument");
-    const { nodeId } = await page.cdp("DOM.querySelector", { nodeId: root.nodeId, selector: "[data-pallet-scene]" });
+    const { nodeId } = await page.cdp("DOM.querySelector", { nodeId: root.nodeId, selector: "[data-stage]" });
     await page.cdp("CSS.enable");
     const { computedStyle } = await page.cdp("CSS.getComputedStyleForNode", { nodeId });
     assert.equal(computedStyle.find((p) => p.name === "display").value, "none");
@@ -398,8 +459,8 @@ const scenarios = {
     await page.touch("touchEnd");
     await sleep(900);
     let s = await page.state();
-    assert.equal(s.on, 1, "a tap picks the next sack");
-    assert.match(s.hint, /^Hold to keep going/);
+    assert.equal(s.status, "Sack 2 of 20", "a tap picks the next sack");
+    assert.match(s.hint, /hold to keep going/);
     await page.shot("tapped");
     const q = await page.centre("canvas");
     await page.touch("touchStart", [q]);
@@ -414,18 +475,21 @@ const scenarios = {
     await page.shot("holding");
     await page.touch("touchEnd");
     assert.match((await page.state()).status, /^Stopped at/);
-    // Scrolling: the entry being read is the one the robot holds.
+    // Scrolling by hand visits every chapter.
     const seen = new Set();
     const end = await page.eval(() => document.documentElement.scrollHeight - innerHeight);
-    for (let y = 0; y <= end + 60; y += 60) {
+    for (let y = 0; y <= end + 120; y += 120) {
       await page.eval((top) => scrollTo(0, top), y);
       await sleep(30);
-      seen.add((await page.state()).on);
+      seen.add((await page.state()).chapter);
     }
-    assert.deepEqual([...seen], [0, 1, 2, 3, 4, 5, 6, 7, 8]);
-    await page.eval((top) => scrollTo(0, top), end / 2);
+    assert.deepEqual([...seen], ["top", "captic", "medical", "award", "apolloon", "plants", "contact"]);
+    await page.eval(() => document.querySelector("#award").scrollIntoView({ behavior: "instant" }));
+    await sleep(1200);
+    await page.shot("award");
+    await page.eval(() => scrollBy(0, 420));
     await sleep(900);
-    await page.shot("scrolled");
+    await page.shot("between");
   },
 
   async secrets() {
@@ -476,7 +540,6 @@ const scenarios = {
     await page.until(() => /4 of 5/.test(document.querySelector(".find-note")?.textContent), 6000);
     await page.eval(() => history.back());
     await sleep(700);
-    await go("work/apolloon.html");
     await page.eval(() => document.querySelector("[data-secret=lap]").scrollIntoView({ block: "center", behavior: "instant" }));
     await page.click("[data-secret=lap]");
     await sleep(700);
@@ -484,7 +547,7 @@ const scenarios = {
     await sleep(200);
     assert.match(await note(), /Lap 1,116 in 0\.\d\d s.*5 of 5 All of them/);
     await page.shot("lap");
-    await page.eval(() => document.querySelector('[data-topline] a[href$="/portfolio/"]').click());
+    await page.eval(() => scrollTo(0, 0));
     await sleep(2500);
     await page.shot("reward");
   },

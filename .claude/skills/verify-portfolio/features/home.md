@@ -1,31 +1,33 @@
 # Home page
 
-The home page is a list of nine entries (Work, Projects, Writing, Contact) tied to a point cloud of a pallet with 20 sacks. Every entry is a sack. Choosing one makes the robot carry off the sacks before it and hold that one up, inside a detection box. From 72rem wide it is one screen: the list on the left, the pallet and the chosen entry's text on the right. Below that it is one column, and the pallet stays at the top while the entries scroll past under it. `obsidian.html` renders the same page.
+The home page is one long scroll with seven chapters: the intro, captic, medical, award, apolloon, plants and contact. A point cloud of a pallet with 20 sacks stays on stage. The robot unstacks it as you go down and stacks it again as you go up, so sack 20 is the last one at the end of the page. From 64rem wide the text is on the left and the pallet on the right. Below that the pallet has the top 44% of the screen and each chapter's text slides up over it. `obsidian.html` renders the same page.
 
 ## Sub-features
 
-- `home-intro` shows three intro lines (the first is the page's h1) and Copy email.
-- `home-index` chooses an entry by pointing, focus, ← → ↑ ↓, a tap on the pallet, or scrolling on small screens. Corner brackets glide to its title and the readout counts to its pose.
-- `home-return` keeps the sack of the page you came back from.
+- `home-menu` glides to a chapter and puts it in the address. Corner brackets follow along. Hidden below 64rem.
+- `home-pick`: →, a tap on the pallet, or `Pick the next one` lifts the next sack. The numbers in the captic chapter count to its pose.
+- `home-race` runs the two search times in the medical chapter on one clock, 1,182 seconds in six.
+- `home-laptops` is the three-laptop cluster in the apolloon chapter. It loads when you reach the medical chapter.
 - `home-drag` turns the pallet. A flick keeps it turning.
 - `home-copy` copies the email address, changes the button to Copied for four seconds and shows a status message.
+- `home-old-links`: `work/medical-imaging.html` and `work/apolloon.html` redirect to `#medical` and `#apolloon`.
 - `home-hold`: see [Interactions](./interactions.md).
 
 ## How to get to it (user POV)
 
 - Open `/portfolio/`.
-- Click `warre snaet` or `Back to the list` on any project page.
+- Click `warre snaet` or `Back to the home page` on any post.
 
 ## Driving it with check.mjs
 
 Preconditions: the baseline in the README.
 
-- **Layout.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home --pages "",obsidian.html --widths 1920,1280,900,390 --schemes light,dark --eval "new Promise(r => setTimeout(r, 2200))"`. Every line reads `ok`. At 1280 by 660 the whole list down to Contact fits.
-- **Choosing, copying, dragging.** Run `$S/interact.mjs $B /tmp/verify-portfolio/evidence/home-act --only keys,mouse,touch`.
+- **Layout.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home --pages "",obsidian.html --widths 1920,1280,900,390 --schemes light,dark --eval "new Promise(r => setTimeout(r, 2200))"`. Every line reads `ok`.
+- **Everything you can do.** Run `$S/interact.mjs $B /tmp/verify-portfolio/evidence/home-act --only keys,old-links,mouse,touch,reduced-motion`. The `reduced-motion-*` PNGs show every chapter at rest.
 
 ## Gotchas
 
 - The pallet scans in for 1.3 seconds. Wait two seconds before judging a screenshot.
-- On wide screens the descriptions that aren't chosen have `opacity: 0`, not `display: none`, so screen readers and page search still reach them.
-- The text under the pallet has room for about five lines. A longer description in `lib/projects.ts` runs off short windows.
+- `[data-cluster]` keeps room for the laptops before they load. If their panel grows, raise its `minHeight` in `homeStyles.ts` or the page will jump.
+- The 64rem breakpoint is in `homeStyles.ts`, `home.ts` and `pallet.ts`.
 - `--full` makes the window as tall as the page, which stretches the pallet. Judge it from a normal capture.
