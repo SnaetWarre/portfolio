@@ -10,8 +10,7 @@ import { ClientRouter } from "astro:transitions";
   let saved = null;
   try {
     saved = localStorage.getItem("portfolio-theme");
-  } catch { /* System appearance remains available without storage. */ }
+  } catch { /* Dark, without storage. */ }
   if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
-  const dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#09090b" : "#ffffff");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", saved === "light" ? "#ffffff" : "#09090b");
 </script>

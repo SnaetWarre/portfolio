@@ -31,6 +31,6 @@ Each feature file starts with an H1 and one paragraph about what the visitor see
 
 - [Home page](./home.md) covers the chapters and the drawing in each, the old project addresses and Copy email.
 - [Interactions](./interactions.md) covers sound, keys, the hold, robot view and the secrets.
-- [Theme toggle](./theme-toggle.md) covers the dark/light button, the saved choice, and the system theme.
+- [Theme toggle](./theme-toggle.md) covers the dark/light button, the saved choice, and the dark default.
 - [CV page](./cv.md) covers the on-screen CV, its toolbar, the PDF download and the print layout.
 - [Blog post](./blog.md) covers the long write-up with KaTeX formulas.

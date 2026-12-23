@@ -1,9 +1,9 @@
-// The sound switch. Sound is off until the visitor turns it on, and the choice is
-// remembered. The synthesizer itself only loads once sound is on.
+// The sound switch. Sound is on until the visitor mutes it, and the choice is
+// remembered. Browsers keep a page silent until the first click or key press.
 import type { Cue } from "./cues";
 
 const KEY = "portfolio-sound";
-const ON_BY_DEFAULT = false;
+const ON_BY_DEFAULT = true;
 let on = ON_BY_DEFAULT;
 try {
   on = (localStorage.getItem(KEY) ?? (ON_BY_DEFAULT ? "on" : "off")) === "on";

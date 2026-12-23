@@ -66,8 +66,6 @@ export function sketch(canvas: HTMLCanvasElement, frame: (pen: Pen, dt: number, 
   size.observe(canvas);
   const theme = new MutationObserver(setUp);
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  const dark = matchMedia("(prefers-color-scheme: dark)");
-  dark.addEventListener("change", setUp);
   const view = new IntersectionObserver(([entry]) => {
     seen = entry.isIntersecting;
     wake();
@@ -83,7 +81,6 @@ export function sketch(canvas: HTMLCanvasElement, frame: (pen: Pen, dt: number, 
       size.disconnect();
       theme.disconnect();
       view.disconnect();
-      dark.removeEventListener("change", setUp);
     },
   };
 }

@@ -68,7 +68,7 @@ const SPY = `
   window.requestAnimationFrame = (fn) => { spy.frames++; return raf(fn); };
 `;
 
-async function open(name, path, { width = 1440, height = 900, touch = false, still = false, dark = false } = {}) {
+async function open(name, path, { width = 1440, height = 900, touch = false, still = false, dark = false, fresh = false } = {}) {
   const { browserContextId } = await send("Target.createBrowserContext");
   const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId, width, height, newWindow: true });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
@@ -83,6 +83,11 @@ async function open(name, path, { width = 1440, height = 900, touch = false, sti
     { name: "prefers-color-scheme", value: dark ? "dark" : "light" },
   ] });
   await cdp("Page.addScriptToEvaluateOnNewDocument", { source: SPY });
+  // Most scenarios start muted and in a set theme; "fresh" is a first visit.
+  if (!fresh) await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `
+    for (const [key, value] of [["portfolio-sound", "off"], ["portfolio-theme", "${dark ? "dark" : "light"}"]])
+      localStorage.getItem(key) ?? localStorage.setItem(key, value);
+  ` });
   await cdp("Page.navigate", { url: baseUrl + path });
   const page = {
     cdp,
@@ -497,6 +502,21 @@ const scenarios = {
     };
     await Promise.all([1440, 1024, 390, 320].flatMap((width) => [home(width), post(width)]));
     assert.deepEqual(moved, []);
+  },
+
+  async "first-visit"() {
+    // The system asks for light; the site is dark with sound on anyway, and silent until a click.
+    const page = await open("first-visit", "", { fresh: true });
+    const look = () => page.eval(() => [getComputedStyle(document.body).backgroundColor, ...["sound", "theme"].map((n) => document.querySelector(`[data-${n}-toggle]`).ariaPressed), spy.contexts.map((c) => c.state).join()]);
+    assert.deepEqual(await look(), ["rgb(9, 9, 11)", "true", "true", ""], "dark, sound on, nothing playing");
+    await page.shot("home");
+    await page.click("[data-theme-toggle]");
+    await sleep(1200);
+    assert.deepEqual(await look(), ["rgb(255, 255, 255)", "true", "false", "running"], "the first click has a sound");
+    await page.click("[data-sound-toggle]");
+    await page.cdp("Page.reload");
+    await sleep(1000);
+    assert.deepEqual(await look(), ["rgb(255, 255, 255)", "false", "false", ""], "and both choices are kept");
   },
 
   async "no-script"() {

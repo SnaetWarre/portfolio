@@ -60,7 +60,6 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
   const ctx = canvas.getContext("2d")!;
   const root = document.documentElement;
   const still = reducedMotion();
-  const darkScheme = matchMedia("(prefers-color-scheme: dark)");
   const part = (name: string) => document.querySelector<HTMLElement>(`[data-${name}]`)!;
   const statusEl = part("status"), hintEl = part("hint");
   const out = { x: part("x"), y: part("y"), z: part("z"), yaw: part("yaw") };
@@ -547,7 +546,6 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
   };
   const themeObserver = new MutationObserver(onTheme);
   themeObserver.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-  darkScheme.addEventListener("change", onTheme);
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(canvas);
   readInk();
@@ -619,7 +617,6 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
       themeObserver.disconnect();
       resizeObserver.disconnect();
       visibilityObserver.disconnect();
-      darkScheme.removeEventListener("change", onTheme);
     },
   };
   resize();

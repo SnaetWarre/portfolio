@@ -227,6 +227,8 @@ for (const page of pages) {
       await s("Page.enable");
       await s("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 600 });
       await s("Emulation.setEmulatedMedia", { media, features: [{ name: "prefers-color-scheme", value: scheme }] });
+      // The site is dark unless someone picked light, whatever the system says.
+      await s("Page.addScriptToEvaluateOnNewDocument", { source: `try { localStorage.getItem("portfolio-theme") ?? localStorage.setItem("portfolio-theme", "${scheme}") } catch {}` });
       await s("Page.navigate", { url });
       await s("Runtime.evaluate", { expression: settle, awaitPromise: true });
       await new Promise((r) => setTimeout(r, 400));

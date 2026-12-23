@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { portfolioStyles } from "../styles/portfolioStyles";
 ---
 
-<button {...stylex.attrs(portfolioStyles.textButton, portfolioStyles.control)} type="button" data-theme-toggle aria-pressed="false" aria-label="Switch theme"><span class="halves" aria-hidden="true"></span>theme</button>
+<button {...stylex.attrs(portfolioStyles.textButton, portfolioStyles.control)} type="button" data-theme-toggle aria-pressed="true" aria-label="Switch to light theme"><span class="halves" aria-hidden="true"></span>theme</button>
 
 <script>
   import type { TransitionBeforeSwapEvent } from "astro:transitions/client";
@@ -11,14 +11,11 @@ import { portfolioStyles } from "../styles/portfolioStyles";
   // Look the button up each time: client-side navigation swaps it for a new
   // one without re-running this script.
   const currentToggle = () => document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
-  const systemTheme = matchMedia("(prefers-color-scheme: dark)");
   const storageKey = "portfolio-theme";
   const paper = { light: "#ffffff", dark: "#09090b" };
 
   function effectiveTheme(): "light" | "dark" {
-    if (root.dataset.theme === "dark") return "dark";
-    if (root.dataset.theme === "light") return "light";
-    return systemTheme.matches ? "dark" : "light";
+    return root.dataset.theme === "light" ? "light" : "dark";
   }
 
   function updateToggle() {
@@ -121,7 +118,6 @@ import { portfolioStyles } from "../styles/portfolioStyles";
     document.addEventListener("click", (event) => {
       if (event.target instanceof Element && event.target.closest("[data-theme-toggle]")) toggleTheme();
     });
-    systemTheme.addEventListener("change", updateToggle);
     window.addEventListener("storage", (event) => {
       if (event.key !== storageKey && event.key !== null) return;
       if (event.newValue === "light" || event.newValue === "dark") root.dataset.theme = event.newValue;
