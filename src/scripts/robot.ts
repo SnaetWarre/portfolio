@@ -94,9 +94,7 @@ export function mount(scan: boolean): void {
   marker?.remove();
   marker = brackets(body, (x, y, w, h) => {
     if (!label) return;
-    // In the margin beside an article, never on top of it. The home page has room.
-    const edge = shared.home ? 0 : document.querySelector("[data-topline]")?.getBoundingClientRect().right ?? 0;
-    label.style.left = `${Math.max(w, edge - x) + 12}px`;
+    label.style.left = `${w + 12}px`;
     label.textContent = `x ${Math.round(x)} y ${Math.round(y)}\nw ${Math.round(w)} h ${Math.round(h)}`;
   });
   label = document.createElement("span");

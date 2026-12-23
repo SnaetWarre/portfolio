@@ -49,6 +49,8 @@ const HEIGHT_COLOURS = Array.from({ length: HEIGHTS }, (_, bin) => {
 
 export interface Gestures {
   tap(): void;
+  /** A finger or the mouse is on it. */
+  grab(): void;
   hold(): void;
   release(): void;
 }
@@ -253,7 +255,6 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
   const camera = { pitch: 0.6, dist: 3.5, turn: 0.085 };
   const turn = at(camera.turn);
   const waves: Wave[] = [];
-  let centreX = 0, centreY = 0, spanX = 0, spanY = 0;
   let width = 0, height = 0, dpr = 1, ink = "";
   const readInk = () => {
     ink = `rgb(${getComputedStyle(root).getPropertyValue("--ink").trim()})`;
@@ -322,8 +323,8 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
   const project = (x: number, y: number, z: number, o: Vec): Vec => {
     const x1 = x * cosYaw + y * sinYaw, y1 = -x * sinYaw + y * cosYaw, z1 = z - view.tz;
     const depth = y1 * cosPitch - z1 * sinPitch + view.dist.x + back.x;
-    o[0] = centreX + (focal * x1) / depth;
-    o[1] = centreY - (focal * (y1 * sinPitch + z1 * cosPitch)) / depth;
+    o[0] = width / 2 + (focal * x1) / depth;
+    o[1] = height / 2 - (focal * (y1 * sinPitch + z1 * cosPitch)) / depth;
     o[2] = depth;
     return o;
   };
@@ -474,7 +475,7 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
     sinYaw = Math.sin(view.yaw);
     cosPitch = Math.cos(view.pitch.x);
     sinPitch = Math.sin(view.pitch.x);
-    focal = Math.min(spanX, spanY * 1.2) * (width < 520 ? 2.05 : 1.8);
+    focal = Math.min(width, height * 1.2) * (width < 520 ? 2.05 : 1.8);
     drawPoints();
     drawTarget();
   };
@@ -486,12 +487,6 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
     height = rect.height;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-    // Beside the text on a wide screen, above it on a small one.
-    const wide = matchMedia("(min-width: 64rem)").matches;
-    centreX = width * (wide ? 0.72 : 0.5);
-    centreY = height * (wide ? 0.5 : 0.49);
-    spanX = width * (wide ? 0.54 : 1);
-    spanY = height * (wide ? 0.86 : 0.68);
     draw();
   };
 
@@ -500,6 +495,7 @@ export function startScene(scene: HTMLElement, gestures: Gestures): Cell {
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button || dragging) return;
     dragging = true;
+    gestures.grab();
     held = false;
     travelled = spin = 0;
     lastX = event.clientX;

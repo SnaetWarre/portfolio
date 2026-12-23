@@ -1,32 +1,36 @@
-// The home page: one long scroll with the pallet on stage. The robot unstacks it
-// as you go down and stacks it again as you go up.
+// The home page: one long scroll. Every chapter has something that works, loaded
+// when you get close to it.
 import { brackets } from "./brackets";
 import { glideTo, gliding, scrollGoal } from "./glide";
 import { startScene } from "./pallet";
-import { clamp, found, robotView, secretCount, shared, type Home } from "./shared";
+import { robotView, shared, type Home } from "./shared";
+import type { Demo } from "./sketch";
 import { play } from "./sound";
 import { reducedMotion } from "./spring";
 
-const wide = matchMedia("(min-width: 64rem)");
-// The race and the laptops are down there.
-const MEDICAL = 2;
+const demos: Record<string, () => Promise<{ start(canvas: HTMLCanvasElement, root: HTMLElement): Demo }>> = {
+  inspection: () => import("./inspection"),
+  medical: () => import("./matching"),
+  award: () => import("./fusion"),
+  plants: () => import("./labels"),
+};
 
 function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void } {
   const chapters = [...main.querySelectorAll<HTMLElement>("[data-chapter]")];
-  const texts = chapters.map((chapter) => chapter.firstElementChild as HTMLElement);
   const menu = document.querySelector<HTMLElement>("[data-menu]")!;
   const links = [...menu.querySelectorAll("a")];
   const life = new AbortController();
   const { signal } = life;
   const touch = matchMedia("(pointer: coarse)").matches, still = reducedMotion();
-  let chapter = 0, sack = 0, scrolled = 0;
+  let chapter = 0, sack = 0;
 
   // The show that a hold starts. Its code, music included, loads on demand.
   type Show = { release(): boolean; stop(): void };
   let holding = false, show: Show | undefined, fading: Show | undefined, patience = 0;
 
   const cell = startScene(scene, {
-    tap: () => home.pick(1),
+    tap: () => pick(1),
+    grab: () => clearInterval(idle),
     hold: () => home.hold(),
     release: () => home.release(),
   });
@@ -35,37 +39,90 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
   const caption = () => {
     if (show || fading) return;
     const key = touch ? "Tap" : "→";
-    const left = found() < secretCount ? `${found()} of ${secretCount} things tried` : "";
-    const hint = chapter >= MEDICAL ? left : still ? `${key} to pick` : `${key} to pick, hold to keep going`;
-    cell.say(`Sack ${sack + 1} of ${cell.sacks}`, hint);
+    cell.say(`Sack ${sack + 1} of ${cell.sacks}`, still ? `${key} to pick` : `${key} to pick, hold for more`);
   };
-  const lift = (index: number) => {
-    if (index === sack) return;
-    sack = index;
-    if (show || fading) return;
-    cell.select(sack);
+  const pick = (by: number, own = true) => {
+    if (own) clearInterval(idle);
+    if (show || sack + by < 0) return false;
+    // After the last sack comes a full pallet.
+    sack = (sack + by) % cell.sacks;
+    if (!fading) cell.select(sack);
     caption();
+    if (own) void play(by > 0 && sack ? "pick" : "place");
+    return true;
   };
+  // The robot works on its own, silently, until someone takes over.
+  const idle = still ? 0 : window.setInterval(() => {
+    const { top, bottom } = scene.getBoundingClientRect();
+    if (!document.hidden && top < innerHeight * 0.8 && bottom > 0) pick(1, false);
+  }, 4000);
+  signal.addEventListener("abort", () => clearInterval(idle));
 
   const bars = [...main.querySelectorAll<HTMLElement>("#medical [data-bar]")];
   let racing: Animation[] = [];
-  const race = () => {
+  const race = (asked = true) => {
     for (const run of racing) run.cancel();
-    void play("servo", 1);
+    if (asked) void play("servo", 1);
     // Both bars on one clock: 1182 seconds in six.
     racing = bars.map((bar, i) => bar.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: i ? 406 : 6000, fill: "backwards" }));
+    if (!asked) return;
     racing[1].onfinish = () => void play("latch", 1);
     racing[0].onfinish = () => void play("latch", -1);
   };
 
-  // The laptops load one chapter early.
-  let asked = false;
-  const wire = async () => {
-    if (asked) return;
-    asked = true;
-    const { openCluster } = await import("./raft");
-    if (!signal.aborted) openCluster(main.querySelector<HTMLElement>("[data-cluster] > span")!);
+  const running = new Map<string, Demo>();
+  const load = async (id: string) => {
+    if (id === "apolloon") {
+      const { openCluster } = await import("./raft");
+      if (!signal.aborted) openCluster(main.querySelector<HTMLElement>("[data-cluster] > span")!);
+      return;
+    }
+    const root = main.querySelector<HTMLElement>(`#${id} [data-sketch]`)!;
+    const { start } = await demos[id]();
+    if (signal.aborted) return;
+    const demo = start(root.querySelector("canvas")!, root);
+    running.set(id, demo);
+    root.querySelector("[data-act]")?.addEventListener("click", () => demo.act(), { signal });
   };
+  const near = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      near.unobserve(target);
+      void load(target.id);
+    }
+  }, { rootMargin: "500px" });
+  for (const one of chapters) if (one.id in demos || one.id === "apolloon") near.observe(one);
+  signal.addEventListener("abort", () => {
+    near.disconnect();
+    for (const demo of running.values()) demo.stop();
+  });
+
+  /* ---- things settle into place as you reach them ---- */
+
+  if (!still) {
+    const waiting = new Map<Element, Animation[]>();
+    const rise = (one: Element, i: number) => {
+      const run = one.animate([{ opacity: 0, transform: "translateY(20px)" }, {}], { duration: 600, delay: i * 60, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "backwards" });
+      run.pause();
+      return run;
+    };
+    for (const one of chapters) waiting.set(one, [...one.children].flatMap((part) => [...part.children].map(rise)));
+    const show = (one: Element) => {
+      waiting.get(one)?.forEach((run) => run.play());
+      waiting.delete(one);
+      if (one.id === "medical") race(false);
+    };
+    const reached = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, boundingClientRect, target } of entries) {
+        if (!isIntersecting && boundingClientRect.top > 0) continue;
+        reached.unobserve(target);
+        show(target);
+      }
+    }, { rootMargin: "0px 0px -8% 0px" });
+    for (const one of chapters) reached.observe(one);
+    addEventListener("beforeprint", () => [...waiting.keys()].forEach(show), { signal });
+    signal.addEventListener("abort", () => reached.disconnect());
+  }
 
   /* ---- where we are on the page ---- */
 
@@ -73,33 +130,25 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
     if (index === chapter) return;
     chapter = index;
     if (!show && !fading) box.to(links[index - 1] ?? null);
-    caption();
     links.forEach((link, i) => {
       if (i === index - 1) link.setAttribute("aria-current", "true");
       else link.removeAttribute("aria-current");
     });
   };
+  let chosen = 0;
   const follow = () => {
-    // A chapter begins once its text is past the middle, or clear of the stage.
-    const line = innerHeight * (wide.matches ? 0.75 : 0.9);
-    enter(Math.max(0, texts.findLastIndex((text) => text.getBoundingClientRect().top < line)));
-    if (chapter >= MEDICAL) void wire();
-    // The last sack goes when the page is at its end.
     const end = document.documentElement.scrollHeight - innerHeight;
-    const next = Math.round(clamp(scrollY / Math.max(1, end), 0, 1) * (cell.sacks - 1));
-    if (next === scrolled) return;
-    scrolled = next;
-    lift(next);
+    const now = chapters.findLastIndex((one) => one.getBoundingClientRect().top < innerHeight * 0.45);
+    const ended = end > 0 && scrollY >= end - 2;
+    if (!ended && !gliding()) chosen = 0;
+    // The last chapters are short, so at the end of the page believe the menu.
+    enter(ended ? chosen || chapters.length - 1 : scrollY < 60 ? 0 : Math.max(0, now));
   };
 
-  /** Scroll position that puts a chapter in the middle, or under the stage. */
-  const rest = (index: number) => {
-    if (!index) return 0;
-    const section = chapters[index].getBoundingClientRect(), text = texts[index].getBoundingClientRect();
-    if (!wide.matches) return scrollY + section.top;
-    return scrollY + (text.height > innerHeight - 120 ? text.top - 80 : text.top + text.height / 2 - innerHeight / 2);
-  };
+  /** Scroll position that puts a chapter's first line near the top. */
+  const rest = (index: number) => (index ? scrollY + chapters[index].getBoundingClientRect().top - 32 : 0);
   const go = (index: number) => {
+    chosen = index;
     glideTo(rest(index));
     // Tab carries on from here.
     chapters[index].querySelector<HTMLElement>("h1, h2")!.focus({ preventScroll: true });
@@ -111,24 +160,23 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
       const y = scrollGoal(), stops = chapters.map((_, i) => rest(i));
       const next = by > 0 ? stops.findIndex((stop) => stop > y + 80) : stops.findLastIndex((stop) => stop < y - 80);
       if (next < 0) return false;
-      // Text that runs off the screen scrolls the normal way first.
-      const text = texts[chapter].getBoundingClientRect();
-      if (!gliding() && (by > 0 ? text.bottom > innerHeight + 8 && text.top < innerHeight / 2 : text.top < 40 && text.bottom > innerHeight / 2)) return false;
+      // A chapter that runs off the screen scrolls the normal way first.
+      const { top, bottom } = chapters[chapter].getBoundingClientRect();
+      if (!gliding() && (by > 0 ? bottom > innerHeight + 160 : top < -160)) return false;
       go(next);
       void play("servo", by);
       return true;
     },
-    pick(by) {
-      if (show || sack + by < 0) return false;
-      // After the last sack comes a full pallet.
-      lift((sack + by) % cell.sacks);
-      void play(by > 0 && sack ? "pick" : "place");
-      return true;
+    act(by) {
+      if (show) return false;
+      const { id } = chapters[chapter];
+      if (id === "top" || id === "captic") return pick(by);
+      if (by < 0) return false;
+      if (id === "apolloon") main.querySelector<HTMLElement>(".cluster-row [data-role=unplugged], .cluster-row [data-role=leader]")?.click();
+      running.get(id)?.act();
+      return running.has(id) || id === "apolloon";
     },
-    found() {
-      cell.reward();
-      caption();
-    },
+    found: () => cell.reward(),
     mark: (index) => box.to(links[index % links.length]),
     resume() {
       if (show || fading) return;
@@ -139,6 +187,7 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
     hold() {
       if (holding || show) return;
       holding = true;
+      clearInterval(idle);
       if (still) {
         // No show, but the same ending for anyone who holds on for a moment.
         patience = window.setTimeout(async () => {
@@ -152,6 +201,9 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
         if (!holding || shared.home !== home) return;
         fading?.stop();
         fading = undefined;
+        // The show is on the pallet, so go there first.
+        const box = scene.getBoundingClientRect();
+        if (box.top < 0 || box.bottom > innerHeight) glideTo(scrollY + box.top - Math.max(60, (innerHeight - box.height) / 2));
         const mine: Show = startShift(home, main, () => {
           if (show === mine) show = undefined;
           if (fading === mine) fading = undefined;
@@ -186,9 +238,9 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
 
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
-    if (event.target.closest("[data-pick]")) return void home.pick(1);
+    if (event.target.closest("[data-pick]")) return void pick(1);
     if (event.target.closest("[data-race]")) return race();
-    if (event.target.closest(".cluster-row button")) void import("./secrets").then(({ tell }) => tell("Two of three is enough to keep counting.", "raft"));
+    if (event.target.closest(".cluster-row button") && event.isTrusted) void import("./secrets").then(({ tell }) => tell("Two of three is enough to keep counting.", "raft"));
     const link = event.target.closest<HTMLAnchorElement>("a[data-go]");
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();

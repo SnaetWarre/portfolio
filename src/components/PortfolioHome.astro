@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Bars from "./Bars.astro";
+import Chapter from "./Chapter.astro";
 import * as stylex from "@stylexjs/stylex";
 import "../styles/interaction.css";
 import { basePath, showCv } from "../lib/paths";
@@ -15,7 +16,7 @@ interface Props { experimental?: boolean; }
 const { experimental = false } = Astro.props;
 
 const base = basePath;
-const menu = ["captic", "medical", "award", "apolloon", "plants", "contact"];
+const menu = ["captic", "inspection", "medical", "award", "apolloon", "plants", "contact"];
 
 const speed = [
   { name: "OpenCV", value: "1,182 s", share: 1 },
@@ -28,6 +29,11 @@ const accuracy = [
 
 const link = stylex.attrs(portfolioStyles.link);
 const button = stylex.attrs(portfolioStyles.button, home.button);
+const toggle = stylex.attrs(portfolioStyles.button, home.toggle);
+const heading = stylex.attrs(home.heading);
+const p = stylex.attrs(home.paragraph);
+const row = stylex.attrs(home.row);
+const say = stylex.attrs(home.say);
 const rolling = stylex.attrs(portfolioStyles.rollingLabel);
 
 const homeDates = gitDates("src/components/PortfolioHome.astro");
@@ -71,24 +77,17 @@ const structuredData = [
     </div>
   </header>
 
-  <aside {...stylex.attrs(home.stage)} data-stage aria-label="Illustration">
-    <canvas
-      {...stylex.attrs(home.canvas)}
-      role="img"
-      aria-label="A 3D point cloud of a pallet stacked with sacks. A robot unstacks it as you scroll."
-    ></canvas>
-    <p {...stylex.attrs(home.caption)} aria-hidden="true" style="margin:0">
-      <span data-status>Scanning</span>
-      <span {...stylex.attrs(home.hint)} data-hint></span>
-    </p>
-  </aside>
-
   <main {...stylex.attrs(home.main)} id="main" tabindex="-1">
     <section {...stylex.attrs(home.chapter, home.opening)} id="top" data-chapter>
-      <div {...stylex.attrs(home.text)}>
-        <h1 {...stylex.attrs(home.title)} tabindex="-1">I'm Warre Snaet. I build AI vision for factory <button type="button" data-secret="robot">robots</button>.</h1>
-        <p {...stylex.attrs(home.paragraph)}>Physical AI engineer from Mechelen, Belgium. I graduated in AI Engineering at Howest, with distinction.</p>
-        <div {...stylex.attrs(home.row)}>
+      <div>
+        <h1 {...heading} tabindex="-1">Warre Snaet</h1>
+        <p {...stylex.attrs(home.where)} style="margin-top:0.25rem">Mechelen, Belgium</p>
+      </div>
+      <div>
+        <p {...stylex.attrs(home.lead)}>I build AI vision for factory <button type="button" data-secret="robot">robots</button>.</p>
+        <p {...p} style="margin-top:0.25rem">Physical AI engineer. I graduated in AI Engineering at Howest, with distinction.</p>
+        <div {...row}>
+          <a {...link} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a>
           <button {...button} type="button" data-copy-email><span {...rolling}>Copy email</span></button>
           {showCv && <a {...button} href={`${base}cv.html`}>Read my CV</a>}
           {showCv && <a {...button} href={`${base}CV_Warre_Snaet_ATS.pdf`}>ATS CV (PDF)</a>}
@@ -98,85 +97,122 @@ const structuredData = [
       </div>
     </section>
 
-    <section {...stylex.attrs(home.chapter)} id="captic" data-chapter aria-labelledby="captic-title">
-      <div {...stylex.attrs(home.text)}>
-        <p {...stylex.attrs(home.where)}>Captic, Ghent, since November 2026</p>
-        <dl {...stylex.attrs(home.pose)} aria-hidden="true" data-needs-script>
-          {["x", "y", "z", "yaw"].map((axis) => (
-            <div {...stylex.attrs(home.poseItem)}>
-              <dt {...stylex.attrs(home.poseLabel)}>{axis}</dt>
-              <dd {...stylex.attrs(home.poseValue)} {...{ [`data-${axis}`]: "" }}>0.000</dd>
-            </div>
-          ))}
-        </dl>
-        <h2 {...stylex.attrs(home.heading)} id="captic-title" tabindex="-1">Showing a robot where to grab.</h2>
-        <p {...stylex.attrs(home.paragraph)}><a {...link} href="https://captic.com">Captic</a> makes AI vision kits for factory robots. The software finds the next sack on a pallet and sends the robot its pick pose.</p>
-        <div {...stylex.attrs(home.row)} data-needs-script>
-          <button {...button} type="button" data-pick data-quiet>Pick the next one</button>
-          <button {...button} type="button" data-hold data-quiet data-needs-motion>Hold to speed up</button>
+    <Chapter id="captic" where="Captic, Ghent, since November 2026">
+      <Fragment slot="about">
+        <h2 {...heading} id="captic-title" tabindex="-1">Emptying a pallet</h2>
+        <p {...p}>The software finds the next sack and sends the robot its pick pose. <a {...link} href="https://captic.com">Captic</a> makes vision kits like this for factories.</p>
+      </Fragment>
+      <div data-stage>
+        <canvas {...stylex.attrs(home.canvas, home.pallet)} role="img" aria-label="A 3D point cloud of a pallet stacked with sacks. A box marks the sack the robot takes next."></canvas>
+        <div {...stylex.attrs(home.readout)} aria-hidden="true">
+          <dl {...stylex.attrs(home.pose)}>
+            {["x", "y", "z", "yaw"].map((axis) => (
+              <div {...stylex.attrs(home.poseItem)}>
+                <dt {...stylex.attrs(home.poseLabel)}>{axis}</dt>
+                <dd {...stylex.attrs(home.poseValue)} {...{ [`data-${axis}`]: "" }}>0.000</dd>
+              </div>
+            ))}
+          </dl>
+          <div><span data-status>Scanning</span><span {...stylex.attrs(home.hint)} data-hint></span></div>
         </div>
       </div>
-    </section>
+      <div {...row} data-needs-script>
+        <button {...button} type="button" data-pick data-quiet>Pick the next one</button>
+        <button {...button} type="button" data-hold data-quiet data-needs-motion>Hold to speed up</button>
+      </div>
+    </Chapter>
 
-    <section {...stylex.attrs(home.chapter)} id="medical" data-chapter aria-labelledby="medical-title">
-      <div {...stylex.attrs(home.text)}>
-        <p {...stylex.attrs(home.where)}>2Ai IPCA, Portugal, internship in 2026</p>
-        <h2 {...stylex.attrs(home.heading)} id="medical-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>14.9×</span> faster, with the <button type="button" data-secret="nudge">same answers</button>.</h2>
-        <p {...stylex.attrs(home.paragraph)}>My pipeline finds the heart ultrasound video each measurement was taken from. I made that search faster and moved it to the GPU. It still picked the same video all 192 times.</p>
-        <Bars rows={speed} />
-        <div {...stylex.attrs(home.row)}>
-          <button {...button} type="button" data-race data-quiet data-needs-motion>Race them</button>
-          <a {...link} href={`${base}blog/ecc-on-the-gpu.html`}>How I did it</a>
+    <Chapter id="inspection" where="Captic">
+      <Fragment slot="about">
+        <h2 {...heading} id="inspection-title" tabindex="-1">Catching a bad seam</h2>
+        <p {...p}>A camera checks every sack on the belt. A pusher takes off the ones with an open seam or a missing label.</p>
+      </Fragment>
+      <div data-sketch="inspection" data-needs-script>
+        <p {...say} data-say aria-live="polite">Click a sack to open its seam.</p>
+        <canvas {...stylex.attrs(home.canvas, home.inspection)} role="img" aria-label="A conveyor seen from above. Sacks pass under a camera, and a pusher moves the damaged ones into a chute."></canvas>
+        <div {...row}>
+          <button {...toggle} type="button" data-fault="seam" aria-pressed="true">Seam</button>
+          <button {...toggle} type="button" data-fault="label" aria-pressed="false">Label</button>
+          <button {...button} type="button" data-act data-quiet>Break the next one</button>
         </div>
       </div>
-    </section>
+    </Chapter>
 
-    <section {...stylex.attrs(home.chapter)} id="award" data-chapter aria-labelledby="award-title">
-      <div {...stylex.attrs(home.text)}>
-        <p {...stylex.attrs(home.where)}>Medical AI, with the 2Ai team</p>
-        <h2 {...stylex.attrs(home.heading)} id="award-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>2nd</span> place at EchoRisk-MICCAI 2026.</h2>
-        <p {...stylex.attrs(home.paragraph)}>The task was spotting a weak left ventricle in heart ultrasound. The team entered with code I wrote during my internship.</p>
-        <p {...stylex.attrs(home.small)}><cite>Foundation Model Fine-Tuning with Attention-based Multi-View Fusion for Multi-Task Cardiac Function Assessment</cite>, by João Freitas, Warre Snaet, Jan D'hooge and Sandro Queirós.</p>
-      </div>
-    </section>
-
-    <section {...stylex.attrs(home.chapter)} id="apolloon" data-chapter aria-labelledby="apolloon-title">
-      <div {...stylex.attrs(home.text)}>
-        <p {...stylex.attrs(home.where)}>Apolloon, 24-hour relay in Leuven</p>
-        <h2 {...stylex.attrs(home.heading)} id="apolloon-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>1,115</span> laps, three laptops, no internet.</h2>
-        <p {...stylex.attrs(home.paragraph)}>I built the lap counter. The timer presses <button type="button" data-secret="lap">Space</button>, and the lap counts once two laptops have it. Any one of them can die.</p>
-        <div {...stylex.attrs(home.cluster)} data-cluster><span hidden></span></div>
-        <div {...stylex.attrs(home.row)} style="margin-top:0">
-          <a {...link} href={`${base}blog/raft-24-hour-race.html`}>The race</a>
-          <a {...link} href={`${base}blog/proving-raft-in-bend.html`}>The proof</a>
-          <a {...link} href="https://github.com/SnaetWarre/Apolloon24Hr">The code</a>
+    <Chapter id="medical" where="2Ai IPCA, Portugal, internship in 2026">
+      <Fragment slot="about">
+        <h2 {...heading} id="medical-title" tabindex="-1">14.9× faster, with the <button type="button" data-secret="nudge">same answers</button></h2>
+        <p {...p}>Someone measured a heart on one frame of an ultrasound video. My pipeline finds which one. I moved that search to the GPU, and it still picked the same video all 192 times.</p>
+        <p {...p}><a {...link} href={`${base}blog/ecc-on-the-gpu.html`}>How I did it</a></p>
+      </Fragment>
+      <div data-sketch="matching" data-needs-script>
+        <p {...say} data-say>Coarse pass: every third frame of every video.</p>
+        <canvas {...stylex.attrs(home.canvas, home.matching)} role="img" aria-label="A measured ultrasound frame on the left and four videos on the right. The search compares frames until it finds the one that was measured."></canvas>
+        <div {...row}>
+          <button {...button} type="button" data-act data-quiet>Measure another frame</button>
         </div>
       </div>
-    </section>
+      <Bars rows={speed} />
+      <div {...row} data-needs-motion>
+        <button {...button} type="button" data-race data-quiet>Race them</button>
+      </div>
+    </Chapter>
 
-    <section {...stylex.attrs(home.chapter)} id="plants" data-chapter aria-labelledby="plants-title">
-      <div {...stylex.attrs(home.text)}>
-        <p {...stylex.attrs(home.where)}>Bachelor research, in Rust</p>
-        <h2 {...stylex.attrs(home.heading)} id="plants-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>94.90%</span> right, from <button type="button" data-secret="labels">20% of the labels</button>.</h2>
-        <p {...stylex.attrs(home.paragraph)}>It recognises 38 plant diseases. It's 26 MB and runs offline on a phone.</p>
-        <Bars rows={accuracy} />
-        <div {...stylex.attrs(home.row)}>
-          <a {...link} href={`${base}blog/blog.html`}>How I built it</a>
+    <Chapter id="award" where="EchoRisk-MICCAI 2026, with the 2Ai team">
+      <Fragment slot="about">
+        <h2 {...heading} id="award-title" tabindex="-1">Second place at a MICCAI challenge</h2>
+        <p {...p}>The task was spotting a weak left ventricle in heart ultrasound. The team entered with code I wrote during my internship.</p>
+        <p {...p}><a {...link} href="https://arxiv.org/abs/2611.18816">Read the paper</a>, {" "}<a {...link} href="https://echorisk-miccai.github.io/">the challenge</a></p>
+      </Fragment>
+      <p {...stylex.attrs(home.figure)} aria-hidden="true">2nd place</p>
+      <div data-sketch="fusion" data-needs-script style="margin-top:2rem">
+        <p {...say} data-say aria-live="polite">Our model looks at the heart from two sides. Click a view to leave it out.</p>
+        <canvas {...stylex.attrs(home.canvas, home.fusion)} role="img" aria-label="Two ultrasound views of one heart go through the EchoPrime model. Attention weighs them into one patient, and two outputs follow: ejection fraction, and whether the left ventricle is weak."></canvas>
+        <div {...row}>
+          <button {...button} type="button" data-act data-quiet>Leave one out</button>
         </div>
       </div>
-    </section>
+      <p {...p} style="margin-top:1.5rem"><cite>Foundation Model Fine-Tuning with Attention-based Multi-View Fusion for Multi-Task Cardiac Function Assessment</cite></p>
+      <p {...p}>João Freitas, Warre Snaet, Jan D'hooge, Sandro Queirós</p>
+    </Chapter>
 
-    <section {...stylex.attrs(home.chapter)} id="contact" data-chapter aria-labelledby="contact-title">
-      <div {...stylex.attrs(home.text)}>
-        <h2 {...stylex.attrs(home.title)} id="contact-title" tabindex="-1">Say hello.</h2>
-        <a {...stylex.attrs(portfolioStyles.link, home.mail)} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a>
-        <div {...stylex.attrs(home.row)}>
-          <button {...button} type="button" data-copy-email><span {...rolling}>Copy email</span></button>
-          <a {...link} href={profileLinks.gitHub}>GitHub</a>
-          <a {...link} href={profileLinks.linkedIn}>LinkedIn</a>
+    <Chapter id="apolloon" where="Apolloon, 24-hour relay in Leuven">
+      <Fragment slot="about">
+        <h2 {...heading} id="apolloon-title" tabindex="-1">1,115 laps, three laptops, no internet</h2>
+        <p {...p}>I built the lap counter. The timer presses <button type="button" data-secret="lap">Space</button>, and the lap counts once two laptops have it. Any one of them can die.</p>
+        <p {...p}>
+          <a {...link} href={`${base}blog/raft-24-hour-race.html`}>The race</a>, {" "}
+          <a {...link} href={`${base}blog/proving-raft-in-bend.html`}>the proof</a>, {" "}
+          <a {...link} href="https://github.com/SnaetWarre/Apolloon24Hr">the code</a>
+        </p>
+      </Fragment>
+      <div {...stylex.attrs(home.cluster)} data-cluster><span hidden></span></div>
+    </Chapter>
+
+    <Chapter id="plants" where="Bachelor research, in Rust">
+      <Fragment slot="about">
+        <h2 {...heading} id="plants-title" tabindex="-1">94.90% right, from <button type="button" data-secret="labels">20% of the labels</button></h2>
+        <p {...p}>It recognises 38 plant diseases. It's 26 MB and runs offline on a phone.</p>
+        <p {...p}><a {...link} href={`${base}blog/blog.html`}>How I built it</a></p>
+      </Fragment>
+      <div data-sketch="labels" data-needs-script>
+        <p {...say} data-say aria-live="polite">One column per disease. A fifth of the images has a label.</p>
+        <canvas {...stylex.attrs(home.canvas, home.labels)} role="img" aria-label="A grid with a column for each of 38 plant diseases. A fifth of the squares is filled in, and the model fills in most of the others."></canvas>
+        <div {...row}>
+          <button {...button} type="button" data-act data-quiet>Label the rest</button>
         </div>
       </div>
-    </section>
+      <Bars rows={accuracy} />
+    </Chapter>
+
+    <Chapter id="contact" where="Mechelen, Belgium">
+      <h2 {...heading} slot="about" id="contact-title" tabindex="-1">Say hello</h2>
+      <div {...row} style="margin-top:0">
+        <a {...link} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a>
+        <button {...button} type="button" data-copy-email><span {...rolling}>Copy email</span></button>
+        <a {...link} href={profileLinks.gitHub}>GitHub</a>
+        <a {...link} href={profileLinks.linkedIn}>LinkedIn</a>
+      </div>
+    </Chapter>
   </main>
 
   <div {...stylex.attrs(portfolioStyles.copyNotification)} id="copy-notification" role="status" aria-live="polite" aria-atomic="true" hidden></div>

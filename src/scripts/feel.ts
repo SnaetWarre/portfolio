@@ -73,7 +73,7 @@ document.addEventListener("keydown", (event) => {
   }
   const along = key === "ArrowUp" || key === "ArrowDown";
   if (event.repeat && now - steppedAt < (home && along ? 420 : 170)) return event.preventDefault();
-  const moved = !home ? stepSection(by) : along ? home.step(by) : home.pick(by);
+  const moved = !home ? stepSection(by) : along ? home.step(by) : home.act(by);
   if (!moved) return;
   steppedAt = now;
   event.preventDefault();

@@ -1,0 +1,19 @@
+---
+import * as stylex from "@stylexjs/stylex";
+import { homeStyles as home } from "../styles/homeStyles";
+
+interface Props {
+  id: string;
+  /** Who it was for, in a few words. */
+  where: string;
+}
+const { id, where } = Astro.props;
+---
+
+<section {...stylex.attrs(home.chapter)} id={id} data-chapter aria-labelledby={`${id}-title`}>
+  <div {...stylex.attrs(home.about)}>
+    <slot name="about" />
+    <p {...stylex.attrs(home.where)}>{where}</p>
+  </div>
+  <div {...stylex.attrs(home.demo)}><slot /></div>
+</section>

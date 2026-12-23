@@ -36,18 +36,18 @@ export interface Cell {
   stop(): void;
 }
 
-/** The home page: one long scroll with the pallet on stage. */
+/** The home page: one long scroll of things that work. */
 export interface Home {
   cell: Cell;
   /** Go to the previous or next chapter. False when scrolling should do it. */
   step(by: 1 | -1): boolean;
-  /** Pick the next sack, or put the last one back. */
-  pick(by: 1 | -1): boolean;
+  /** Do what the chapter on screen is for. */
+  act(by: 1 | -1): boolean;
   /** Something was found: bring in its sack and count it. */
   found(): void;
   /** Move the box in the menu without going anywhere. */
   mark(index: number): void;
-  /** Put the stage back to where the page is. */
+  /** Put the pallet back to how you left it. */
   resume(): void;
   hold(): void;
   release(): void;
