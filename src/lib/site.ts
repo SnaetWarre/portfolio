@@ -25,7 +25,6 @@ export const person = {
   jobTitle: "Physical AI Engineer",
   worksFor: { "@type": "Organization", name: "Captic", url: "https://captic.com" },
   description: "Physical AI engineer at Captic in Belgium. Works on Python backends, data pipelines, computer vision, and machine learning.",
-  email: "mailto:warresnaet@icloud.com",
   address: { "@type": "PostalAddress", addressLocality: "Mechelen", addressCountry: "BE" },
   alumniOf: { "@type": "CollegeOrUniversity", name: "Howest University of Applied Sciences" },
   knowsAbout: [

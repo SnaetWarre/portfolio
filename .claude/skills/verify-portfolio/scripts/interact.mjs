@@ -437,6 +437,15 @@ const scenarios = {
     await sleep(300);
     const copied = await page.eval(() => [document.querySelector("[data-copy-email]").matches("[data-copied]"), document.querySelector("#copy-notification").textContent]);
     assert.deepEqual(copied, [true, "Copied warresnaet@icloud.com"]);
+    // The page never holds the address itself; a click on the link fills it in.
+    const mail = () => page.eval(async () => {
+      const link = document.querySelector("[data-email]"), before = link.getAttribute("href");
+      const raw = (await (await fetch(location.pathname)).text()).includes("warresnaet@");
+      addEventListener("click", (e) => e.preventDefault(), { once: true });
+      link.click();
+      return [before, raw, link.href];
+    });
+    assert.deepEqual(await mail(), ["#contact", false, "mailto:warresnaet@icloud.com"]);
     await page.click("[data-theme-toggle]");
     await sleep(1200);
     assert.equal(await page.eval(() => document.documentElement.dataset.theme), "light");

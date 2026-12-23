@@ -12,4 +12,4 @@ const profiles = [
 ];
 ---
 
-Write to me at <span class="email"><a {...link} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a><button type="button" data-copy-email data-needs-script aria-label="Copy email address"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"/><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></button></span> or find me on <span class="profiles">{profiles.map(({ name, href, logo }) => <a href={href} aria-label={name} title={name}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={logo} /></svg></a>)}</span>
+Write to me at <a {...link} href="#contact" data-email>warresnaet [at] icloud [dot] com</a><button type="button" data-copy-email data-needs-script aria-label="Copy email address"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"/><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></button><div class="profiles">{profiles.map(({ name, href, logo }) => <a href={href} aria-label={name} title={name}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={logo} /></svg></a>)}</div>

@@ -1,5 +1,6 @@
 // Loaded on every page: sound, keys, the way a page arrives, and the doors to
 // everything that only loads when someone asks for it.
+import { emailAddress } from "./email";
 import { robotView, shared } from "./shared";
 import { startRail, stepSection } from "./rail";
 import { loadCues, play, setSound, soundOn } from "./sound";
@@ -31,6 +32,14 @@ document.addEventListener("click", (event) => {
     void play(hit.matches("button") ? "grip" : "tick");
   }
 });
+
+/* ---- email ---- */
+
+// The link leads to the contact lines until a click turns it into the address.
+document.addEventListener("click", (event) => {
+  const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>("a[data-email]");
+  if (link) link.href = `mailto:${emailAddress()}`;
+}, { capture: true });
 
 /* ---- keys ---- */
 

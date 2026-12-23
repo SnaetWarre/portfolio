@@ -73,9 +73,6 @@
 }
 
 /* Copies the address before it. The two squares turn into a tick. */
-.email {
-  white-space: nowrap;
-}
 [data-copy-email] {
   margin: -0.4em -0.3em -0.4em 0;
   padding: 0.4em;
@@ -121,20 +118,16 @@
   }
 }
 
-/* GitHub, LinkedIn and X, as logos the height of the text around them. */
+/* GitHub, LinkedIn and X, as logos on a line of their own. */
 .profiles {
-  white-space: nowrap;
+  display: flex;
+  margin: 0.75em 0 0 -0.4em;
 }
 .profiles a {
-  display: inline-block;
-  margin: -0.4em 0;
   padding: 0.4em;
   color: rgb(var(--text));
   line-height: 1;
   transition: transform 240ms var(--settle);
-}
-.profiles a:first-child {
-  margin-left: -0.2em;
 }
 .profiles a:hover {
   color: rgb(var(--ink));
@@ -152,7 +145,6 @@
   display: block;
   width: 1em;
   height: 1em;
-  transform: translateY(0.12em);
   fill: currentColor;
 }
 @media (prefers-reduced-motion: reduce) {

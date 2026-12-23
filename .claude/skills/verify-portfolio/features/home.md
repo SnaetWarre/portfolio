@@ -13,6 +13,8 @@ The home page is one long scroll: a short intro with the email address, then cap
 - `home-fusion`: the two-view model from the award paper. Click a view, or `Leave one out`.
 - `home-laptops` is the three-laptop cluster.
 - `home-labels`: `Label the rest` fills in the grid and grows the accuracy bar.
+- `home-ending`: the contact line and logos again, then the year and one line on privacy. It says there are no cookies and no tracking; change it if that ever stops being true.
+- `home-email`: written as `[at]` and `[dot]`. The built pages never contain the real address (`email.ts` puts it together on a click), so keep it out of new copy.
 - `home-copy` copies the email address, turns the copy icon into a tick for four seconds and shows a status message.
 - `home-old-links`: `work/medical-imaging.html` and `work/apolloon.html` redirect to `#medical` and `#apolloon`.
 - `home-hold`: see [Interactions](./interactions.md).

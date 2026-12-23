@@ -77,7 +77,7 @@ const structuredData = [
     <section {...stylex.attrs(home.opening)} id="top" data-chapter>
       <div>
         <h1 {...stylex.attrs(home.heading, home.intro)} tabindex="-1">Warre Snaet</h1>
-        <p {...stylex.attrs(home.intro)}>I build AI vision for factory <button type="button" data-secret="robot">robots</button>. I'm a physical AI engineer in Mechelen, Belgium, and I graduated in AI Engineering at Howest, with distinction. <Contact /></p>
+        <div {...stylex.attrs(home.intro)}>I build AI vision for factory <button type="button" data-secret="robot">robots</button>. I'm a physical AI engineer in Mechelen, Belgium, and I graduated in AI Engineering at Howest, with distinction. <Contact /></div>
         {showCv && (
           <div {...row}>
             <a {...button} href={`${base}cv.html`}>Read my CV</a>
@@ -195,26 +195,29 @@ const structuredData = [
       <Bars rows={accuracy} />
     </Chapter>
 
-    <Chapter id="contact" where="Mechelen, Belgium">
-      <h2 {...heading} slot="about" id="contact-title" tabindex="-1">Say hello</h2>
-      <p {...p} style="margin-top:0"><Contact /></p>
-    </Chapter>
+    <section {...stylex.attrs(home.ending)} id="contact" data-chapter aria-labelledby="contact-title">
+      <div>
+        <h2 {...stylex.attrs(home.unseen)} id="contact-title" tabindex="-1">Contact</h2>
+        <div {...stylex.attrs(home.intro)}><Contact /></div>
+        <p {...stylex.attrs(home.smallPrint)}>© 2026 Warre Snaet. No cookies, no tracking. Your sound and theme choice stay in your browser.</p>
+      </div>
+    </section>
   </main>
 
   <div {...stylex.attrs(portfolioStyles.copyNotification)} id="copy-notification" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
   <script>
     import "../scripts/home";
+    import { emailAddress } from "../scripts/email";
     import { play } from "../scripts/sound";
     import { settle } from "../scripts/spring";
 
-    const portfolioEmailAddress = "warresnaet@icloud.com";
     let copyNotificationDismissalTimer: number | undefined;
 
     const copyPortfolioEmailAddress = async (): Promise<boolean> => {
       try {
         if (!navigator.clipboard?.writeText) return false;
-        await navigator.clipboard.writeText(portfolioEmailAddress);
+        await navigator.clipboard.writeText(emailAddress());
         return true;
       } catch {
         return false;
@@ -233,8 +236,8 @@ const structuredData = [
       if (!copyNotification) return;
 
       copyNotification.textContent = emailWasCopied
-        ? `Copied ${portfolioEmailAddress}`
-        : `Copy failed. The address is ${portfolioEmailAddress}`;
+        ? `Copied ${emailAddress()}`
+        : `Copy failed. The address is ${emailAddress()}`;
       if (copyNotification.hidden) settle(copyNotification, { opacity: 0, transform: "translateY(10px)" });
       copyNotification.hidden = false;
 

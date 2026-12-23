@@ -40,6 +40,26 @@ export const homeStyles = stylex.create({
     lineHeight: 1.7,
     letterSpacing: "-0.01em",
   },
+  // The page ends the way it began.
+  ending: {
+    paddingBlock: { default: "3.5rem 0", [wide]: "clamp(4rem, 11svh, 7rem) 0" },
+  },
+  smallPrint: {
+    maxWidth: "42rem",
+    margin: "3.5rem 0 0",
+    color: colorTokens.mutedForeground,
+    fontSize: "0.875rem",
+  },
+  // For screen readers only.
+  unseen: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    margin: 0,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+  },
   chapter: {
     display: "grid",
     gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "17rem minmax(0, 1fr)" },
