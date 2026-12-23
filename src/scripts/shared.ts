@@ -43,6 +43,8 @@ export interface Home {
   step(by: 1 | -1): boolean;
   /** Pick the next sack, or put the last one back. */
   pick(by: 1 | -1): boolean;
+  /** Something was found: bring in its sack and count it. */
+  found(): void;
   /** Move the box in the menu without going anywhere. */
   mark(index: number): void;
   /** Put the stage back to where the page is. */
@@ -81,7 +83,7 @@ export const setRobotView = (on: boolean) => {
   write("portfolio-robot-view", on ? "on" : "off");
 };
 
-const SECRETS = ["raft", "proof", "nudge", "labels", "lap"] as const;
+const SECRETS = ["raft", "robot", "nudge", "labels", "lap"] as const;
 export type Secret = (typeof SECRETS)[number];
 export const secretCount = SECRETS.length;
 
@@ -93,6 +95,6 @@ export const find = (name: Secret) => {
   if (finds.has(name)) return false;
   finds.add(name);
   write("portfolio-found", [...finds].join());
-  shared.home?.cell.reward();
+  shared.home?.found();
   return true;
 };

@@ -65,4 +65,4 @@ dependencies. Everything that moves uses the spring in `spring.ts`.
 | `cues.ts`, `synth.ts` | the interface sounds | once sound is on |
 | `shift.ts`, `music.ts` | what holding → starts, and its music | on a hold |
 | `robot.ts` | robot view | on a hold, or while it is on |
-| `secrets.ts`, `raft.ts` | the hidden things | when one is found |
+| `secrets.ts`, `raft.ts` | the dotted blue words | when one is clicked |

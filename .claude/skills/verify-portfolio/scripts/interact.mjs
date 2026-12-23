@@ -340,7 +340,7 @@ const scenarios = {
       assert.equal((await page.state()).chapter, chapter);
       await page.shot(chapter);
     }
-    assert.equal(await page.eval(() => getComputedStyle(document.querySelector("#medical button")).display), "none", "no race without motion");
+    assert.equal(await page.eval(() => getComputedStyle(document.querySelector("[data-race]")).display), "none", "no race without motion");
   },
 
   async navigation() {
@@ -493,63 +493,76 @@ const scenarios = {
   },
 
   async secrets() {
-    const page = await open("secrets", "blog/raft-24-hour-race.html");
-    const note = () => page.eval(() => document.querySelector(".find-note")?.textContent ?? "");
-    const go = async (link) => {
-      await page.eval((l) => document.querySelector(`a[href$="${l}"]`).click(), link);
-      await page.until((l) => location.pathname.endsWith(l), 5000, link);
-      await sleep(400);
+    const page = await open("secrets", "");
+    const noted = (text) => page.until((t) => document.querySelector(".find-note")?.textContent.includes(t), 6000, text);
+    const go = async (id) => {
+      await page.click(`[data-menu] a[href="#${id}"]`);
+      await sleep(1700);
     };
-    await page.click("[data-secret=raft]");
-    await page.until(() => document.querySelector(".cluster"));
-    await sleep(300);
-    assert.match(await note(), /1 of 5/);
+    await page.click("[data-secret=robot]");
+    await noted("1 of 5");
+    assert.equal((await page.state()).robot, true, "one click is enough for robot view");
+    await sleep(1500);
+    await page.shot("robot");
+    await page.click(".robot-exit");
+    await go("medical");
+    assert.match((await page.state()).hint, /^1 of 5/);
+    await page.click("[data-secret=nudge]");
+    await noted("2 of 5");
+    await go("apolloon");
+    await page.click("[data-secret=lap]");
+    await sleep(700);
+    await page.click("[data-secret=lap]");
+    await noted("3 of 5");
     await page.click(".cluster-row button");
+    await noted("4 of 5");
     await page.until(() => /wins term 2/.test(document.querySelector(".cluster-line").textContent), 9000);
     await page.click(".cluster-press");
     await page.until(() => /1,116 is on two of three/.test(document.querySelector(".cluster-line").textContent));
-    await page.shot("raft");
     await page.click(".cluster-row button[data-role=leader]");
-    await sleep(1500);
-    await page.click(".cluster-press");
-    await sleep(3500);
+    await sleep(5000);
     assert.equal(await page.eval(() => document.querySelectorAll(".cluster-row [data-role=leader]").length), 0, "one laptop never leads");
-    await page.click(".cluster-row button");
-    await page.until(() => /1,117/.test(document.querySelector(".cluster-row [data-role=leader]")?.textContent), 9000);
-
-    await page.click('[data-topline] a[href$="/portfolio/"]');
-    await page.until(() => location.pathname.endsWith("/portfolio/"));
-    await sleep(400);
-    await go("blog/ecc-on-the-gpu.html");
-    await page.click("[data-secret=nudge]");
-    await page.until(() => /2 of 5/.test(document.querySelector(".find-note")?.textContent));
-    await page.eval(() => history.back());
-    await sleep(700);
-    await go("blog/proving-raft-in-bend.html");
-    await page.eval(() => document.querySelector("[data-secret=proof]").scrollIntoView({ block: "center", behavior: "instant" }));
-    await page.click("[data-secret=proof]");
-    await page.until(() => /3 of 5/.test(document.querySelector(".find-note")?.textContent), 6000);
-    assert.equal(await page.eval(() => document.querySelectorAll(":not(nav) > h2 ~ ol .verdict").length), 9);
-    await page.shot("proof");
-    await page.eval(() => history.back());
-    await sleep(700);
-    await go("blog/blog.html");
+    await go("plants");
     await page.click("[data-secret=labels]");
     await sleep(1000);
     await page.shot("labels");
-    await page.until(() => /4 of 5/.test(document.querySelector(".find-note")?.textContent), 6000);
-    await page.eval(() => history.back());
-    await sleep(700);
-    await page.eval(() => document.querySelector("[data-secret=lap]").scrollIntoView({ block: "center", behavior: "instant" }));
-    await page.click("[data-secret=lap]");
-    await sleep(700);
-    await page.click("[data-secret=lap]");
-    await sleep(200);
-    assert.match(await note(), /Lap 1,116 in 0\.\d\d s.*5 of 5 All of them/);
-    await page.shot("lap");
-    await page.eval(() => scrollTo(0, 0));
+    await noted("5 of 5 That was all");
+    await sleep(1500);
+    await page.shot("all");
+  },
+
+  async "hold-button"() {
+    const page = await open("hold-button", "");
+    await page.click('[data-menu] a[href="#captic"]');
+    await sleep(1500);
+    await page.shot("captic");
+    const p = await page.centre("[data-hold]");
+    await page.cdp("Input.dispatchMouseEvent", { type: "mousePressed", ...p, button: "left", clickCount: 1 });
     await sleep(2500);
-    await page.shot("reward");
+    assert.equal((await page.state()).live, true, "holding the button runs the show");
+    await page.cdp("Input.dispatchMouseEvent", { type: "mouseReleased", ...p, button: "left", clickCount: 1 });
+    await sleep(100);
+    assert.match((await page.state()).status, /^Stopped at/);
+    await page.eval(() => document.querySelector("[data-hold]").focus());
+    await page.hold("Enter", 2000);
+    await sleep(100);
+    assert.match((await page.state()).status, /^Stopped at/, "and from the keyboard");
+  },
+
+  async "post-secrets"() {
+    const page = await open("post-secrets", "blog/proving-raft-in-bend.html");
+    await page.eval(() => document.querySelector("[data-secret=proof]").scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.click("[data-secret=proof]");
+    await page.until(() => /ALL PROOFS/.test(document.querySelector(".find-note")?.textContent), 6000);
+    assert.equal(await page.eval(() => document.querySelectorAll(":not(nav) > h2 ~ ol .verdict").length), 9);
+    await page.eval(() => document.querySelector('[data-topline] a[href$="/portfolio/"]').click());
+    await page.until(() => document.querySelector("[data-stage]"));
+    await sleep(400);
+    await page.eval(() => document.querySelector('a[href$="raft-24-hour-race.html"]').click());
+    await page.until(() => location.pathname.endsWith("race.html"));
+    await sleep(500);
+    await page.click("[data-secret=raft]");
+    await page.until(() => document.querySelector(".cluster"));
   },
 };
 

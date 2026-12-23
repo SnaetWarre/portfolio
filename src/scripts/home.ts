@@ -3,7 +3,7 @@
 import { brackets } from "./brackets";
 import { glideTo, gliding, scrollGoal } from "./glide";
 import { startScene } from "./pallet";
-import { clamp, robotView, shared, type Home } from "./shared";
+import { clamp, found, robotView, secretCount, shared, type Home } from "./shared";
 import { play } from "./sound";
 import { reducedMotion } from "./spring";
 
@@ -35,8 +35,8 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
   const caption = () => {
     if (show || fading) return;
     const key = touch ? "Tap" : "→";
-    // Said at the top, and not again.
-    const hint = chapter >= MEDICAL ? "" : still ? `${key} to pick` : `${key} to pick, hold to keep going`;
+    const left = found() < secretCount ? `${found()} of ${secretCount} things tried` : "";
+    const hint = chapter >= MEDICAL ? left : still ? `${key} to pick` : `${key} to pick, hold to keep going`;
     cell.say(`Sack ${sack + 1} of ${cell.sacks}`, hint);
   };
   const lift = (index: number) => {
@@ -125,6 +125,10 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
       void play(by > 0 && sack ? "pick" : "place");
       return true;
     },
+    found() {
+      cell.reward();
+      caption();
+    },
     mark: (index) => box.to(links[index % links.length]),
     resume() {
       if (show || fading) return;
@@ -184,6 +188,7 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
     if (!(event.target instanceof Element)) return;
     if (event.target.closest("[data-pick]")) return void home.pick(1);
     if (event.target.closest("[data-race]")) return race();
+    if (event.target.closest(".cluster-row button")) void import("./secrets").then(({ tell }) => tell("Two of three is enough to keep counting.", "raft"));
     const link = event.target.closest<HTMLAnchorElement>("a[data-go]");
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
@@ -191,6 +196,24 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
     go(index);
     history.replaceState(history.state, "", index ? link.hash : location.pathname);
   }, { signal, capture: true });
+  // The hold as a button, for a mouse, a finger, or Space and Enter.
+  const holdButton = main.querySelector<HTMLElement>("[data-hold]")!;
+  holdButton.addEventListener("pointerdown", (event) => {
+    if (event.button) return;
+    holdButton.setPointerCapture(event.pointerId);
+    home.hold();
+  }, { signal });
+  for (const type of ["pointerup", "pointercancel", "blur"]) holdButton.addEventListener(type, () => home.release(), { signal });
+  holdButton.addEventListener("keydown", (event) => {
+    if (event.key !== " " && event.key !== "Enter") return;
+    event.preventDefault();
+    if (!event.repeat) home.hold();
+  }, { signal });
+  holdButton.addEventListener("keyup", (event) => {
+    if (event.key === " " || event.key === "Enter") home.release();
+  }, { signal });
+  holdButton.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
+
   addEventListener("scroll", follow, { passive: true, signal });
   const layout = new ResizeObserver(() => {
     box.refresh();

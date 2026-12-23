@@ -145,13 +145,34 @@
 
 /* ---- secrets ---- */
 
-[data-secret] {
-  cursor: pointer;
+button[data-secret] {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
 }
-@media (hover: hover) {
-  [data-secret]:hover {
+/* Blue and dotted: click it and see. */
+@media (scripting: enabled) {
+  [data-secret][data-secret] {
     color: rgb(var(--accent));
+    text-decoration: underline dotted 1px;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
   }
+  [data-secret]:hover {
+    text-decoration-style: solid;
+  }
+}
+button[data-secret]:focus-visible {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: 2px;
+}
+[data-hold] {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .find-note {
   position: fixed;

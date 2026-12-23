@@ -1,13 +1,13 @@
-// Small things to find, each made from something its page says. Loaded when the
-// first one is touched. Every find adds a sack beside the pallet on the home page.
-import { find, found, secretCount, type Secret } from "./shared";
+// Words you can click, each doing what it says. Loaded when the first one is
+// touched. Every find adds a sack beside the pallet on the home page.
+import { find, found, robotView, secretCount, type Secret } from "./shared";
 import { play } from "./sound";
 import { reducedMotion, settle } from "./spring";
 
 /* ---- the note in the corner ---- */
 
 let note: HTMLElement | undefined, hideNote = 0;
-function tell(text: string, name?: Secret): void {
+export function tell(text: string, name?: Secret): void {
   const fresh = !note?.isConnected;
   if (fresh) {
     note = document.createElement("p");
@@ -21,7 +21,7 @@ function tell(text: string, name?: Secret): void {
     count.textContent = `${found()} of ${secretCount}`;
     note!.append(count);
     if (first) void play("found");
-    if (first && found() === secretCount) note!.append(" All of them. Look beside the pallet on the home page.");
+    if (first && found() === secretCount) note!.append(" That was all of them.");
   }
   if (fresh) settle(note!, { opacity: 0, transform: "translateY(10px)" });
   clearTimeout(hideNote);
@@ -57,7 +57,7 @@ function prove(command: HTMLElement): void {
     law.append(tick);
     settle(tick, { opacity: 0, transform: "scale(1.6)" });
     void play("note", i);
-    if (i === laws.length - 1) window.setTimeout(() => tell("ALL PROOFS CHECK", "proof"), 350);
+    if (i === laws.length - 1) window.setTimeout(() => tell("ALL PROOFS CHECK"), 350);
   }, 500 + i * 160));
 }
 
@@ -73,7 +73,7 @@ function label(stat: HTMLElement): void {
   // Four letters in five go blank, painted with the highlight API so the text
   // itself never changes.
   const ROUNDS = 14, rounds = Array.from({ length: ROUNDS }, () => new Highlight());
-  const texts = [...(stat.closest("article")?.querySelectorAll("p") ?? [])].filter((p) => {
+  const texts = [...(stat.closest("article, main")?.querySelectorAll("p") ?? [])].filter((p) => {
     const box = p.getBoundingClientRect();
     return box.top < innerHeight && box.bottom > 0;
   });
@@ -124,7 +124,13 @@ function lap(event: number): void {
 /* ---- */
 
 export function reveal(el: HTMLElement): void {
-  const name = el.dataset.secret as Secret;
+  const name = el.dataset.secret as Secret | "proof";
+  if (name === "robot") {
+    void import("./robot").then(({ switchView }) => {
+      switchView(!robotView());
+      if (robotView()) tell("This is how the robot sees it.", "robot");
+    });
+  }
   if (name === "nudge") nudge();
   else if (name === "proof") prove(el);
   else if (name === "labels") label(el);

@@ -3,7 +3,7 @@
 // Hold to the last pick and the whole site changes view.
 import { BPM, startBand, STEP, type Band } from "./music";
 import { detect, switchView, thingsInView } from "./robot";
-import { robotView, type Home } from "./shared";
+import type { Home } from "./shared";
 import { audio, onSoundChange, soundOn } from "./sound";
 
 // In beats. The first pallet goes at one pick per bar, then two. The second goes
@@ -128,8 +128,8 @@ export function startShift(home: Home, main: HTMLElement, ended: () => void) {
       Object.assign(cell.camera, { pitch: 0.6, dist: 3.5, turn: 0.085 });
       cell.bump(2.4, 0);
       main.removeAttribute("data-live");
-      switchView(!robotView());
-      cell.say(robotView() ? "Robot view on" : "Robot view off", `${picks.length} sacks, no drops`);
+      switchView(true);
+      cell.say("Robot view on", `${picks.length} sacks, no drops`);
     }
     if (beat >= END) return close();
     raf = requestAnimationFrame(frame);

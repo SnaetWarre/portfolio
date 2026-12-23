@@ -86,7 +86,7 @@ const structuredData = [
   <main {...stylex.attrs(home.main)} id="main" tabindex="-1">
     <section {...stylex.attrs(home.chapter, home.opening)} id="top" data-chapter>
       <div {...stylex.attrs(home.text)}>
-        <h1 {...stylex.attrs(home.title)} tabindex="-1">I'm Warre Snaet. I build AI vision for factory robots.</h1>
+        <h1 {...stylex.attrs(home.title)} tabindex="-1">I'm Warre Snaet. I build AI vision for factory <button type="button" data-secret="robot">robots</button>.</h1>
         <p {...stylex.attrs(home.paragraph)}>Physical AI engineer from Mechelen, Belgium. I graduated in AI Engineering at Howest, with distinction.</p>
         <div {...stylex.attrs(home.row)}>
           <button {...button} type="button" data-copy-email><span {...rolling}>Copy email</span></button>
@@ -113,6 +113,7 @@ const structuredData = [
         <p {...stylex.attrs(home.paragraph)}><a {...link} href="https://captic.com">Captic</a> makes AI vision kits for factory robots. The software finds the next sack on a pallet and sends the robot its pick pose.</p>
         <div {...stylex.attrs(home.row)} data-needs-script>
           <button {...button} type="button" data-pick data-quiet>Pick the next one</button>
+          <button {...button} type="button" data-hold data-quiet data-needs-motion>Hold to speed up</button>
         </div>
       </div>
     </section>
@@ -120,7 +121,7 @@ const structuredData = [
     <section {...stylex.attrs(home.chapter)} id="medical" data-chapter aria-labelledby="medical-title">
       <div {...stylex.attrs(home.text)}>
         <p {...stylex.attrs(home.where)}>2Ai IPCA, Portugal, internship in 2026</p>
-        <h2 {...stylex.attrs(home.heading)} id="medical-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>14.9×</span> faster, with the same answers.</h2>
+        <h2 {...stylex.attrs(home.heading)} id="medical-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>14.9×</span> faster, with the <button type="button" data-secret="nudge">same answers</button>.</h2>
         <p {...stylex.attrs(home.paragraph)}>My pipeline finds the heart ultrasound video each measurement was taken from. I made that search faster and moved it to the GPU. It still picked the same video all 192 times.</p>
         <Bars rows={speed} />
         <div {...stylex.attrs(home.row)}>
@@ -143,7 +144,7 @@ const structuredData = [
       <div {...stylex.attrs(home.text)}>
         <p {...stylex.attrs(home.where)}>Apolloon, 24-hour relay in Leuven</p>
         <h2 {...stylex.attrs(home.heading)} id="apolloon-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>1,115</span> laps, three laptops, no internet.</h2>
-        <p {...stylex.attrs(home.paragraph)}>I built the lap counter. The timer presses <span data-secret="lap">Space</span>, and the lap counts once two laptops have it. Any one of them can die.</p>
+        <p {...stylex.attrs(home.paragraph)}>I built the lap counter. The timer presses <button type="button" data-secret="lap">Space</button>, and the lap counts once two laptops have it. Any one of them can die.</p>
         <div {...stylex.attrs(home.cluster)} data-cluster><span hidden></span></div>
         <div {...stylex.attrs(home.row)} style="margin-top:0">
           <a {...link} href={`${base}blog/raft-24-hour-race.html`}>The race</a>
@@ -156,7 +157,7 @@ const structuredData = [
     <section {...stylex.attrs(home.chapter)} id="plants" data-chapter aria-labelledby="plants-title">
       <div {...stylex.attrs(home.text)}>
         <p {...stylex.attrs(home.where)}>Bachelor research, in Rust</p>
-        <h2 {...stylex.attrs(home.heading)} id="plants-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>94.90%</span> right, from 20% of the labels.</h2>
+        <h2 {...stylex.attrs(home.heading)} id="plants-title" tabindex="-1"><span {...stylex.attrs(home.figure)}>94.90%</span> right, from <button type="button" data-secret="labels">20% of the labels</button>.</h2>
         <p {...stylex.attrs(home.paragraph)}>It recognises 38 plant diseases. It's 26 MB and runs offline on a phone.</p>
         <Bars rows={accuracy} />
         <div {...stylex.attrs(home.row)}>
