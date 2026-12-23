@@ -34,7 +34,6 @@ const heading = stylex.attrs(home.heading);
 const p = stylex.attrs(home.paragraph);
 const row = stylex.attrs(home.row);
 const say = stylex.attrs(home.say);
-const rolling = stylex.attrs(portfolioStyles.rollingLabel);
 
 const homeDates = gitDates("src/components/PortfolioHome.astro");
 const structuredData = [
@@ -71,7 +70,7 @@ const structuredData = [
     <nav {...stylex.attrs(home.menu)} aria-label="Chapters" data-menu>
       {menu.map((id) => <a {...stylex.attrs(home.menuLink)} href={`#${id}`} data-go>{id}</a>)}
     </nav>
-    <div>
+    <div {...stylex.attrs(home.controls)}>
       <SoundControl />
       <ThemeControl />
     </div>
@@ -88,7 +87,7 @@ const structuredData = [
         <p {...p} style="margin-top:0.25rem">Physical AI engineer. I graduated in AI Engineering at Howest, with distinction.</p>
         <div {...row}>
           <a {...link} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a>
-          <button {...button} type="button" data-copy-email><span {...rolling}>Copy email</span></button>
+          <button {...button} type="button" data-copy-email><span {...stylex.attrs(portfolioStyles.rollingLabel, portfolioStyles.copyLabel)}>Copy email</span></button>
           {showCv && <a {...button} href={`${base}cv.html`}>Read my CV</a>}
           {showCv && <a {...button} href={`${base}CV_Warre_Snaet_ATS.pdf`}>ATS CV (PDF)</a>}
           <a {...link} href={profileLinks.gitHub}>GitHub</a>
@@ -208,7 +207,7 @@ const structuredData = [
       <h2 {...heading} slot="about" id="contact-title" tabindex="-1">Say hello</h2>
       <div {...row} style="margin-top:0">
         <a {...link} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a>
-        <button {...button} type="button" data-copy-email><span {...rolling}>Copy email</span></button>
+        <button {...button} type="button" data-copy-email><span {...stylex.attrs(portfolioStyles.rollingLabel, portfolioStyles.copyLabel)}>Copy email</span></button>
         <a {...link} href={profileLinks.gitHub}>GitHub</a>
         <a {...link} href={profileLinks.linkedIn}>LinkedIn</a>
       </div>

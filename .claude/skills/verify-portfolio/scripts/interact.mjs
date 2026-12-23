@@ -311,8 +311,12 @@ const scenarios = {
     await page.click("[data-sound-toggle]");
     await sleep(200);
     assert.deepEqual((await page.state()).audio, ["running"], "and it can come back in");
-    await page.eval(() => dispatchEvent(new Event("blur")));
-    assert.equal((await page.state()).live, false, "losing the window stops it at once");
+    // Look in the same breath: the scripted key keeps repeating, which a window without focus never sees.
+    const live = await page.eval(() => {
+      dispatchEvent(new Event("blur"));
+      return !!document.querySelector("[data-live]");
+    });
+    assert.equal(live, false, "losing the window stops it at once");
     await holding;
     // Muted choice survives a reload.
     await page.click("[data-sound-toggle]");
@@ -442,6 +446,50 @@ const scenarios = {
     await page.until(() => location.pathname.endsWith("/portfolio/"));
     await sleep(900);
     assert.equal((await page.state()).chapter, "apolloon");
+  },
+
+  async "steady-labels"() {
+    // A button that changes its label moves nothing: not the menu, not its neighbours.
+    const moved = [];
+    const check = async (page, where, scope, trigger, wait = 500) => {
+      const boxes = () => page.eval((s) => [...document.querySelectorAll(`${s} :is(nav, a, button, [aria-hidden])`)]
+        .filter((el) => el.getClientRects().length)
+        .map((el) => {
+          const box = el.getBoundingClientRect();
+          return [el.matches("nav") ? "nav" : el.textContent.trim(), ...[box.x, box.y, box.width].map((n) => Math.round(n * 10) / 10)];
+        }), scope);
+      const before = await boxes();
+      const label = () => page.eval((s) => document.querySelector(s).textContent, trigger);
+      const was = await label();
+      await page.click(trigger);
+      await sleep(wait);
+      const after = await boxes();
+      assert.notEqual(await label(), was, `${where} ${trigger} changes its label`);
+      before.forEach(([name, ...box], i) => {
+        if (String(box) !== String(after[i].slice(1))) moved.push(`${where} ${trigger}: ${name} ${box} -> ${after[i].slice(1)}`);
+      });
+    };
+    const home = async (width) => {
+      const page = await open("steady-labels", "", { width });
+      await page.cdp("Browser.grantPermissions", { permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] }).catch(() => {});
+      for (const trigger of ["[data-sound-toggle]", "[data-theme-toggle]", "[data-sound-toggle]", "[data-theme-toggle]"]) await check(page, `home ${width}`, "header", trigger, 1200);
+      await check(page, `home ${width}`, "#top", "[data-copy-email]");
+      if (width >= 1024) {
+        const off = await page.eval(() => {
+          const menu = document.querySelector("[data-menu]").getBoundingClientRect();
+          return Math.abs(menu.x + menu.width / 2 - document.documentElement.clientWidth / 2);
+        });
+        if (off >= 1) moved.push(`home ${width}: the menu is ${off} px off the middle`);
+      }
+      await page.shot(`home-${width}`);
+    };
+    const post = async (width) => {
+      const page = await open("steady-labels", "blog/raft-24-hour-race.html", { width });
+      for (const trigger of ["[data-sound-toggle]", "[data-theme-toggle]"]) await check(page, `post ${width}`, "[data-topline]", trigger, 1200);
+      await page.shot(`post-${width}`);
+    };
+    await Promise.all([1440, 1024, 390, 320].flatMap((width) => [home(width), post(width)]));
+    assert.deepEqual(moved, []);
   },
 
   async "no-script"() {

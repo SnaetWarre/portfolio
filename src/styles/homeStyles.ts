@@ -9,16 +9,23 @@ export const homeStyles = stylex.create({
     position: "sticky",
     insetBlockStart: 0,
     zIndex: 3,
-    display: "flex",
+    display: "grid",
+    gridTemplateColumns: {
+      default: "minmax(0, 1fr) auto",
+      [wide]: "minmax(0, 1fr) auto minmax(0, 1fr)",
+    },
     alignItems: "baseline",
-    justifyContent: "space-between",
     gap: "1rem",
     padding: `1rem ${layoutTokens.pageInset}`,
     backgroundColor: colorTokens.background,
   },
   name: {
+    justifySelf: "start",
     color: colorTokens.foreground,
     textDecorationLine: "none",
+  },
+  controls: {
+    justifySelf: "end",
   },
   menu: {
     position: "relative",

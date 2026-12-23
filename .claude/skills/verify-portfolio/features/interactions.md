@@ -19,7 +19,7 @@ Every page responds to keys, sound and page changes in one style. The home page 
 ## Driving it with interact.mjs
 
 - **Everything.** Run `$S/interact.mjs $B /tmp/verify-portfolio/evidence/interact`. Every line reads `ok`. Look at the `full-hold-*` PNGs in order.
-- **One part.** Add `--only full-hold`, or any of `keys`, `old-links`, `early-release`, `blur-and-mute`, `reduced-motion`, `navigation`, `mouse`, `no-script`, `touch`, `secrets`, `drawings`, `hold-button`, `post-secrets`.
+- **One part.** Add `--only full-hold`, or any of `keys`, `old-links`, `early-release`, `blur-and-mute`, `reduced-motion`, `navigation`, `mouse`, `no-script`, `touch`, `secrets`, `drawings`, `hold-button`, `post-secrets`, `steady-labels`. The last one checks that a button changing its label moves nothing around it.
 
 ## Gotchas
 

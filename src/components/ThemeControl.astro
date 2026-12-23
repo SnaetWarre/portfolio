@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { portfolioStyles } from "../styles/portfolioStyles";
 ---
 
-<button {...stylex.attrs(portfolioStyles.textButton, portfolioStyles.link)} type="button" data-theme-toggle aria-pressed="false">dark</button>
+<button {...stylex.attrs(portfolioStyles.textButton, portfolioStyles.link, portfolioStyles.toggleLabel)} type="button" data-theme-toggle aria-pressed="false">dark</button>
 
 <script>
   import type { TransitionBeforeSwapEvent } from "astro:transitions/client";

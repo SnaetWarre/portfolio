@@ -146,6 +146,14 @@ export const portfolioStyles = stylex.create({
     textDecoration: "inherit",
     textUnderlineOffset: "inherit",
   },
+  // Room for the longest label, so a change moves nothing. The font is monospaced.
+  toggleLabel: {
+    minWidth: "5ch",
+    textAlign: "start",
+  },
+  copyLabel: {
+    minWidth: "10ch",
+  },
 
   footnote: {
     marginTop: "4.5rem",
