@@ -3,8 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { portfolioStyles } from "../styles/portfolioStyles";
 ---
 
-<button {...stylex.attrs(portfolioStyles.textButton, portfolioStyles.link)} type="button" data-sound-toggle data-needs-script aria-label="Turn sound on"><span {...stylex.attrs(portfolioStyles.rollingLabel, portfolioStyles.toggleLabel)}>sound</span></button>
-<span {...stylex.attrs(portfolioStyles.trailSeparator)} data-needs-script aria-hidden="true">/</span>
+<button {...stylex.attrs(portfolioStyles.textButton, portfolioStyles.control)} type="button" data-sound-toggle data-needs-script aria-pressed="false"><span class="level" aria-hidden="true"><i></i><i></i><i></i></span>sound</button>
 
 <script>
   import "../scripts/feel";

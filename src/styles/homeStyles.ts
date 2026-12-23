@@ -12,11 +12,15 @@ export const homeStyles = stylex.create({
     display: "grid",
     gridTemplateColumns: {
       default: "minmax(0, 1fr) auto",
-      [wide]: "minmax(0, 1fr) auto minmax(0, 1fr)",
+      // The columns of the chapters below, so the menu starts where the drawings do.
+      [wide]: "17rem minmax(0, 1fr) auto",
     },
     alignItems: "baseline",
-    gap: "1rem",
+    gap: { default: "1rem", [wide]: "clamp(2.5rem, 5vw, 6rem)" },
     padding: `1rem ${layoutTokens.pageInset}`,
+    borderWidth: "0 0 1px",
+    borderStyle: "solid",
+    borderColor: colorTokens.border,
     backgroundColor: colorTokens.background,
   },
   name: {
@@ -25,12 +29,22 @@ export const homeStyles = stylex.create({
     textDecorationLine: "none",
   },
   controls: {
-    justifySelf: "end",
+    display: "flex",
+    gap: "1.25rem",
+  },
+  // For screen readers and search engines; the name is already in the header.
+  unseen: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
   },
   menu: {
     position: "relative",
     display: { default: "none", [wide]: "flex" },
-    gap: "1.75rem",
+    gap: "clamp(0.75rem, 3.2vw - 1.4rem, 1.75rem)",
   },
   menuLink: {
     color: { default: colorTokens.mutedForeground, ":hover": colorTokens.foreground, ":is([aria-current])": colorTokens.foreground },
@@ -172,6 +186,10 @@ export const homeStyles = stylex.create({
     color: colorTokens.mutedForeground,
   },
 
+  race: {
+    margin: "2.5rem 0 -1rem",
+    color: colorTokens.text,
+  },
   bars: {
     display: "grid",
     gap: "0.75rem",

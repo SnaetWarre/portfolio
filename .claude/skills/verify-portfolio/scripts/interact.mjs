@@ -186,9 +186,15 @@ const scenarios = {
     await page.tap("ArrowRight");
     assert.match(await page.eval(() => document.querySelector("#inspection [data-say]").textContent), /^Seam open/, "→ works the drawing in view");
     assert.equal((await down()).chapter, "medical");
+    const times = () => page.eval(() => [...document.querySelectorAll("#medical dd")].map((el) => el.textContent));
+    assert.deepEqual(await times(), ["1,182 s", "80 s"], "the race waits until its bars are in view");
+    await page.eval(() => document.querySelector("[data-race]").scrollIntoView({ block: "center", behavior: "instant" }));
+    await sleep(300);
     await page.click("[data-race]");
-    assert.equal(await page.eval(() => document.getAnimations().filter((a) => a.effect.target?.matches("[data-bar]")).length), 2, "the race runs");
-    await sleep(700);
+    await sleep(1500);
+    const [before, after] = await times();
+    assert.equal(after, "80 s", "the GPU is done");
+    assert.ok(parseInt(before) > 150 && parseInt(before) < 900, `OpenCV is still counting, at ${before}`);
     await page.shot("race");
     assert.equal((await down()).chapter, "award");
     assert.equal((await down()).chapter, "apolloon");
@@ -322,7 +328,7 @@ const scenarios = {
     await page.click("[data-sound-toggle]");
     await page.cdp("Page.reload");
     await sleep(1000);
-    assert.equal(await page.eval(() => document.querySelector("[data-sound-toggle]").textContent), "sound");
+    assert.equal(await page.eval(() => document.querySelector("[data-sound-toggle]").getAttribute("aria-pressed")), "false");
   },
 
   async "reduced-motion"() {
@@ -459,12 +465,12 @@ const scenarios = {
           return [el.matches("nav") ? "nav" : el.textContent.trim(), ...[box.x, box.y, box.width].map((n) => Math.round(n * 10) / 10)];
         }), scope);
       const before = await boxes();
-      const label = () => page.eval((s) => document.querySelector(s).textContent, trigger);
+      const label = () => page.eval((s) => document.querySelector(s).textContent + document.querySelector(s).ariaPressed, trigger);
       const was = await label();
       await page.click(trigger);
       await sleep(wait);
       const after = await boxes();
-      assert.notEqual(await label(), was, `${where} ${trigger} changes its label`);
+      assert.notEqual(await label(), was, `${where} ${trigger} changes`);
       before.forEach(([name, ...box], i) => {
         if (String(box) !== String(after[i].slice(1))) moved.push(`${where} ${trigger}: ${name} ${box} -> ${after[i].slice(1)}`);
       });
@@ -476,10 +482,9 @@ const scenarios = {
       await check(page, `home ${width}`, "#top", "[data-copy-email]");
       if (width >= 1024) {
         const off = await page.eval(() => {
-          const menu = document.querySelector("[data-menu]").getBoundingClientRect();
-          return Math.abs(menu.x + menu.width / 2 - document.documentElement.clientWidth / 2);
+          return Math.abs(document.querySelector("[data-menu]").getBoundingClientRect().x - document.querySelector("#top [data-secret]").closest("p").getBoundingClientRect().x);
         });
-        if (off >= 1) moved.push(`home ${width}: the menu is ${off} px off the middle`);
+        if (off >= 1) moved.push(`home ${width}: the menu is ${off} px off the column below it`);
       }
       await page.shot(`home-${width}`);
     };

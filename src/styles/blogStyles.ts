@@ -17,6 +17,8 @@ export const blogStyles = stylex.create({
     marginInlineStart: { default: 0, [wide]: "calc(17rem + clamp(2.5rem, 5vw, 6rem))" },
     fontSize: "1rem",
     outline: "none",
+    // A word longer than a small phone is wide may break.
+    overflowWrap: "break-word",
   },
   document: {
     scrollBehavior: {

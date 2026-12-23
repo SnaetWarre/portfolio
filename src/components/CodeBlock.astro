@@ -21,7 +21,10 @@ const theme = {
   },
   tokenColors: [
     { scope: ["keyword", "storage"], settings: { foreground: "rgb(var(--accent))" } },
-    { scope: ["entity.name", "support.function", "support.type"], settings: { foreground: "rgb(var(--ink))" } },
+    { scope: ["entity.name.type", "support.type"], settings: { foreground: "var(--code-type)" } },
+    { scope: ["entity.name.function", "support.function", "variable.parameter"], settings: { foreground: "var(--code-function)" } },
+    { scope: ["string"], settings: { foreground: "var(--code-string)" } },
+    { scope: ["constant"], settings: { foreground: "var(--code-number)" } },
     { scope: ["comment", "punctuation", "keyword.operator"], settings: { foreground: "rgb(var(--muted))" } },
   ],
 };
@@ -40,18 +43,38 @@ const bend = {
     { name: "punctuation.bend", match: "[.:,<>+()]" },
   ],
 };
+
+// The drawings made of text: a network, a split of the data, laptops talking.
+const drawing = {
+  name: "drawing",
+  scopeName: "source.drawing",
+  repository: {},
+  patterns: [
+    { name: "comment.drawing", match: "(?<=\\s)-- .*$|\\(committed|hold it\\)|once" },
+    { name: "keyword.operator.drawing", match: "->|\\|--|[─│└┘►◄]+" },
+    { name: "keyword.drawing", match: "\\b(Input|Output|leader)\\b" },
+    { name: "string.drawing", match: "\\bstored\\b" },
+    { name: "variable.parameter.drawing", match: "\\b\\w+(?==)" },
+    { name: "constant.numeric.drawing", match: "~?\\b\\d+(\\.\\d+)?(x\\d+)*[K%]?( of \\d+)?" },
+    { name: "entity.name.type.drawing", match: "\\b(Conv2d|BatchNorm|ReLU|MaxPool|AdaptiveAvgPool2d|Flatten|Linear|Dropout|Total dataset|Test set|Validation set|Labeled pool|Stream pool|screen|own laptop|other laptops)\\b" },
+    { name: "punctuation.drawing", match: "[\\[\\](),:=]" },
+  ],
+};
 ---
 
 <Code
   {...stylex.attrs(blogStyles.monospace, blogStyles.codeBlock(columns), lang === "text" && blogStyles.drawing)}
   code={code}
-  lang={lang === "bend" ? bend : lang}
+  lang={lang === "bend" ? bend : lang === "text" ? drawing : lang}
   theme={theme}
   transformers={[{
     code(node) {
       Object.assign(node.properties, stylex.attrs(blogStyles.monospace, blogStyles.inlineCode, blogStyles.codeInsideBlock));
     },
     span(node) {
+      // Shiki's Rust grammar skips numbers between angle brackets.
+      const [text] = node.children;
+      if (text?.type === "text" && /^\s*\d+\s*$/.test(text.value)) node.properties.style = "color:var(--code-number)";
       if (String(node.properties.style).includes("rgb(var(--accent))")) {
         node.properties.style += ";font-weight:500";
       }

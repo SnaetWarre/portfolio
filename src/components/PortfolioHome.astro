@@ -19,8 +19,8 @@ const base = basePath;
 const menu = ["captic", "inspection", "medical", "award", "apolloon", "plants", "contact"];
 
 const speed = [
-  { name: "OpenCV", value: "1,182 s", share: 1 },
-  { name: "My GPU version", value: "80 s", share: 80 / 1182, mine: true },
+  { name: "Before, with OpenCV", value: "1,182 s", share: 1 },
+  { name: "After, with my GPU version", value: "80 s", share: 80 / 1182, mine: true },
 ];
 const accuracy = [
   { name: "Trained on the labeled 20%", value: "86.06%", share: 0.8606 },
@@ -79,12 +79,12 @@ const structuredData = [
   <main {...stylex.attrs(home.main)} id="main" tabindex="-1">
     <section {...stylex.attrs(home.chapter, home.opening)} id="top" data-chapter>
       <div>
-        <h1 {...heading} tabindex="-1">Warre Snaet</h1>
+        <h1 {...heading} tabindex="-1"><span {...stylex.attrs(home.unseen)}>Warre Snaet, </span>Physical AI engineer</h1>
         <p {...stylex.attrs(home.where)} style="margin-top:0.25rem">Mechelen, Belgium</p>
       </div>
       <div>
         <p {...stylex.attrs(home.lead)}>I build AI vision for factory <button type="button" data-secret="robot">robots</button>.</p>
-        <p {...p} style="margin-top:0.25rem">Physical AI engineer. I graduated in AI Engineering at Howest, with distinction.</p>
+        <p {...p} style="margin-top:0.25rem">I graduated in AI Engineering at Howest, with distinction.</p>
         <div {...row}>
           <a {...link} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a>
           <button {...button} type="button" data-copy-email><span {...stylex.attrs(portfolioStyles.rollingLabel, portfolioStyles.copyLabel)}>Copy email</span></button>
@@ -150,6 +150,7 @@ const structuredData = [
           <button {...button} type="button" data-act data-quiet>Measure another frame</button>
         </div>
       </div>
+      <p {...stylex.attrs(home.race)}>Time to search for all 39 images, both on the same clock. The shorter bar wins.</p>
       <Bars rows={speed} />
       <div {...row} data-needs-motion>
         <button {...button} type="button" data-race data-quiet>Race them</button>
@@ -190,7 +191,7 @@ const structuredData = [
     <Chapter id="plants" where="Bachelor research, in Rust">
       <Fragment slot="about">
         <h2 {...heading} id="plants-title" tabindex="-1">94.90% right, from <button type="button" data-secret="labels">20% of the labels</button></h2>
-        <p {...p}>It recognises 38 plant diseases. It's 26 MB and runs offline on a phone.</p>
+        <p {...p}>It recognises 38 plant diseases. It's 26 MB and runs offline on an iPhone 12.</p>
         <p {...p}><a {...link} href={`${base}blog/blog.html`}>How I built it</a></p>
       </Fragment>
       <div data-sketch="labels" data-needs-script>

@@ -11,6 +11,11 @@ html {
   --control: 224 224 224;
   --control-border: 145 145 145;
   --accent: 62 99 221;
+  /* Code. Each follows the color-scheme below. */
+  --code-type: light-dark(#0e7490, #67d4e4);
+  --code-function: light-dark(#7c3aed, #c4a5ff);
+  --code-string: light-dark(#15803d, #7ddf9b);
+  --code-number: light-dark(#b4450b, #ffb27a);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {

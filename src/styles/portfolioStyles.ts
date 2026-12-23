@@ -146,11 +146,15 @@ export const portfolioStyles = stylex.create({
     textDecoration: "inherit",
     textUnderlineOffset: "inherit",
   },
-  // Room for the longest label, so a change moves nothing. The font is monospaced.
-  toggleLabel: {
-    minWidth: "5ch",
-    textAlign: "start",
+  // Sound and theme. The words never change, so nothing beside them moves.
+  control: {
+    color: { default: colorTokens.mutedForeground, ":hover": colorTokens.foreground },
+    ...focusRing,
   },
+  controls: {
+    columnGap: "1.25rem",
+  },
+  // Room for the longest label. The font is monospaced.
   copyLabel: {
     minWidth: "10ch",
   },

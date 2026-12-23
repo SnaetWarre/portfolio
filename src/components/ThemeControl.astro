@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { portfolioStyles } from "../styles/portfolioStyles";
 ---
 
-<button {...stylex.attrs(portfolioStyles.textButton, portfolioStyles.link, portfolioStyles.toggleLabel)} type="button" data-theme-toggle aria-pressed="false">dark</button>
+<button {...stylex.attrs(portfolioStyles.textButton, portfolioStyles.control)} type="button" data-theme-toggle aria-pressed="false" aria-label="Switch theme"><span class="halves" aria-hidden="true"></span>theme</button>
 
 <script>
   import type { TransitionBeforeSwapEvent } from "astro:transitions/client";
@@ -26,8 +26,6 @@ import { portfolioStyles } from "../styles/portfolioStyles";
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark ? paper.dark : paper.light);
     const toggle = currentToggle();
     if (!toggle) return;
-    // The button names the theme it switches to.
-    toggle.textContent = isDark ? "light" : "dark";
     toggle.setAttribute("aria-pressed", String(isDark));
     toggle.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
   }

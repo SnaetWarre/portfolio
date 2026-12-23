@@ -3,17 +3,13 @@
 import { robotView, shared } from "./shared";
 import { startRail, stepSection } from "./rail";
 import { loadCues, play, setSound, soundOn } from "./sound";
-import { relabel, settle } from "./spring";
+import { settle } from "./spring";
 
 /* ---- sound switch ---- */
 
 const soundToggle = () => document.querySelector<HTMLButtonElement>("[data-sound-toggle]");
 function showSound(): void {
-  const toggle = soundToggle();
-  if (!toggle) return;
-  // Like the theme button, it names what it switches to.
-  relabel(toggle.querySelector("span")!, soundOn() ? "mute" : "sound");
-  toggle.setAttribute("aria-label", soundOn() ? "Mute sound" : "Turn sound on");
+  soundToggle()?.setAttribute("aria-pressed", String(soundOn()));
 }
 
 document.addEventListener("click", (event) => {

@@ -4,7 +4,7 @@ Every page responds to keys, sound and page changes in one style. The home page 
 
 ## Sub-features
 
-- `sound` is off for new visitors. The button in the top line turns it on and becomes `mute`. The choice is kept in `localStorage` under `portfolio-sound`. No AudioContext exists until then.
+- `sound` is off for new visitors. The button in the top line turns it on; its three bars stand up and turn blue. The choice is kept in `localStorage` under `portfolio-sound`. No AudioContext exists until then.
 - `keys-home`: ↑ and ↓ glide between chapters, unless the chapter runs off the screen; then they scroll first. → works the drawing in view. On the pallet ← puts a sack back.
 - `keys-reading`: ← and → walk the sections of posts. ↑ and ↓ keep scrolling. From 72rem a contents rail marks the section you're in.
 - `hold`: hold → on the home page, or press and hold the pallet. Phases by status text: Warming up, Up to speed, Changing the pallet, Flat out, Restacking, Robot view on. It reaches the end after 43 seconds. Letting go before Restacking stops it; after that it finishes alone. Blur, a hidden tab, Escape and leaving the page stop it at once. Mute silences it and the picture goes on.

@@ -35,7 +35,7 @@ const crumbs: Crumb[] = [{ label: "warre snaet", href: basePath }, ...trail];
       ))}
     </ol>
   </nav>
-  <div {...stylex.attrs(portfolioStyles.trail)}>
+  <div {...stylex.attrs(portfolioStyles.trail, !isCv && portfolioStyles.controls)}>
     <slot />
     {!isCv && <SoundControl />}
     <ThemeControl />

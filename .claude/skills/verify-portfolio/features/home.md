@@ -9,7 +9,7 @@ The home page is one long scroll: a short intro with the email address, then cap
 - `home-pick`: the pallet of 20 sacks. The robot takes one every four seconds until the visitor picks, drags or holds. →, a tap, or `Pick the next one` lifts the next sack.
 - `home-inspection`: click a sack before the camera to open its seam or take off its label; the pusher takes it off the belt.
 - `home-matching`: the search for a measured frame. A box hops over four videos with a blue line and a slower grey one behind it. Then the measurement plays the video it came from. Click any frame, or `Measure another frame`.
-- `home-race` runs the two search times on one clock, 1,182 seconds in six. It runs once, silently, when you reach it.
+- `home-race` runs the two search times on one clock, 1,182 seconds in six. The seconds count along. It runs once, silently, when its bars come into view.
 - `home-fusion`: the two-view model from the award paper. Click a view, or `Leave one out`.
 - `home-laptops` is the three-laptop cluster.
 - `home-labels`: `Label the rest` fills in the grid and grows the accuracy bar.

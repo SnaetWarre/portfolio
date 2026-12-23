@@ -59,12 +59,23 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
   signal.addEventListener("abort", () => clearInterval(idle));
 
   const bars = [...main.querySelectorAll<HTMLElement>("#medical [data-bar]")];
-  let racing: Animation[] = [];
+  const times = bars.map((bar) => bar.parentElement!.querySelector("dd")!);
+  const ends = [1182, 80];
+  let racing: Animation[] = [], ticking = 0;
+  signal.addEventListener("abort", () => cancelAnimationFrame(ticking));
+  /** The seconds beside the bars count along with them. */
+  const tick = () => {
+    const now = (Number(racing[0].currentTime ?? 6000) / 6000) * ends[0];
+    times.forEach((time, i) => { time.textContent = `${Math.min(ends[i], Math.round(now)).toLocaleString("en")} s`; });
+    ticking = now < ends[0] ? requestAnimationFrame(tick) : 0;
+  };
   const race = (asked = true) => {
     for (const run of racing) run.cancel();
+    cancelAnimationFrame(ticking);
     if (asked) void play("servo", 1);
     // Both bars on one clock: 1182 seconds in six.
     racing = bars.map((bar, i) => bar.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: i ? 406 : 6000, fill: "backwards" }));
+    tick();
     if (!asked) return;
     racing[1].onfinish = () => void play("latch", 1);
     racing[0].onfinish = () => void play("latch", -1);
@@ -110,7 +121,6 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
     const show = (one: Element) => {
       waiting.get(one)?.forEach((run) => run.play());
       waiting.delete(one);
-      if (one.id === "medical") race(false);
     };
     const reached = new IntersectionObserver((entries) => {
       for (const { isIntersecting, boundingClientRect, target } of entries) {
@@ -120,6 +130,14 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
       }
     }, { rootMargin: "0px 0px -8% 0px" });
     for (const one of chapters) reached.observe(one);
+    // The race waits until its bars are in view, or nobody sees the start.
+    const lined = new IntersectionObserver(([{ isIntersecting }]) => {
+      if (!isIntersecting) return;
+      lined.disconnect();
+      if (!racing.length) race(false);
+    }, { rootMargin: "0px 0px -15% 0px" });
+    lined.observe(bars[1]);
+    signal.addEventListener("abort", () => lined.disconnect());
     addEventListener("beforeprint", () => [...waiting.keys()].forEach(show), { signal });
     signal.addEventListener("abort", () => reached.disconnect());
   }
