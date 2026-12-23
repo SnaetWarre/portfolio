@@ -541,7 +541,8 @@ const scenarios = {
     const end = await page.eval(() => document.documentElement.scrollHeight - innerHeight);
     for (let y = 0; y <= end + 120; y += 120) {
       await page.eval((top) => scrollTo(0, top), y);
-      await sleep(30);
+      // The jump back to the top needs a moment to land.
+      await sleep(y ? 30 : 300);
       seen.add((await page.state()).chapter);
     }
     await sleep(400);
