@@ -1,14 +1,18 @@
 # Home page
 
-The home page is one long scroll with seven chapters: the intro, captic, medical, award, apolloon, plants and contact. A point cloud of a pallet with 20 sacks stays on stage. The robot unstacks it as you go down and stacks it again as you go up, so sack 20 is the last one at the end of the page. From 64rem wide the text is on the left and the pallet on the right. Below that the pallet has the top 44% of the screen and each chapter's text slides up over it. `obsidian.html` renders the same page.
+The home page is one long scroll: a short intro with the email address, then captic, inspection, medical, award, apolloon, plants and contact. From 64rem wide each chapter has a few words on the left and something that works on the right. Below that they stack. `obsidian.html` renders the same page.
 
 ## Sub-features
 
 - `home-menu` glides to a chapter and puts it in the address. Corner brackets follow along. Hidden below 64rem.
-- `home-pick`: →, a tap on the pallet, or `Pick the next one` lifts the next sack. The numbers in the captic chapter count to its pose.
-- `home-race` runs the two search times in the medical chapter on one clock, 1,182 seconds in six.
-- `home-laptops` is the three-laptop cluster in the apolloon chapter. It loads when you reach the medical chapter.
-- `home-drag` turns the pallet. A flick keeps it turning.
+- `home-reveal`: a chapter fades and rises into place the first time you reach it.
+- `home-pick`: the pallet of 20 sacks. The robot takes one every four seconds until the visitor picks, drags or holds. →, a tap, or `Pick the next one` lifts the next sack.
+- `home-inspection`: click a sack before the camera to open its seam or take off its label; the pusher takes it off the belt.
+- `home-matching`: the search for a measured frame. A box hops over four videos with a blue line and a slower grey one behind it. Then the measurement plays the video it came from. Click any frame, or `Measure another frame`.
+- `home-race` runs the two search times on one clock, 1,182 seconds in six. It runs once, silently, when you reach it.
+- `home-fusion`: the two-view model from the award paper. Click a view, or `Leave one out`.
+- `home-laptops` is the three-laptop cluster.
+- `home-labels`: `Label the rest` fills in the grid and grows the accuracy bar.
 - `home-copy` copies the email address, changes the button to Copied for four seconds and shows a status message.
 - `home-old-links`: `work/medical-imaging.html` and `work/apolloon.html` redirect to `#medical` and `#apolloon`.
 - `home-hold`: see [Interactions](./interactions.md).
@@ -22,12 +26,12 @@ The home page is one long scroll with seven chapters: the intro, captic, medical
 
 Preconditions: the baseline in the README.
 
-- **Layout.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home --pages "",obsidian.html --widths 1920,1280,900,390 --schemes light,dark --eval "new Promise(r => setTimeout(r, 2200))"`. Every line reads `ok`.
-- **Everything you can do.** Run `$S/interact.mjs $B /tmp/verify-portfolio/evidence/home-act --only keys,old-links,mouse,touch,reduced-motion`. The `reduced-motion-*` PNGs show every chapter at rest.
+- **Layout.** Run `$S/check.mjs $B /tmp/verify-portfolio/evidence/home --pages "",obsidian.html --widths 1920,1280,900,390,320 --schemes light,dark --eval "new Promise(r => setTimeout(r, 2200))"`. Every line reads `ok`.
+- **Everything you can do.** Run `$S/interact.mjs $B /tmp/verify-portfolio/evidence/home-act --only keys,old-links,mouse,touch,drawings,reduced-motion`. The `drawings-*` PNGs show each drawing at work, the `reduced-motion-*` ones every chapter at rest.
 
 ## Gotchas
 
-- The pallet scans in for 1.3 seconds. Wait two seconds before judging a screenshot.
+- The pallet scans in for 1.3 seconds and chapters take half a second to appear. Wait two seconds before judging a screenshot.
+- The drawings load 500 px before you reach them and stop when they leave the screen. The frames in `matching.ts` are made up, but its scores are computed. The attention in `fusion.ts` is made up too; how it treats a missing view is from the paper.
 - `[data-cluster]` keeps room for the laptops before they load. If their panel grows, raise its `minHeight` in `homeStyles.ts` or the page will jump.
-- The 64rem breakpoint is in `homeStyles.ts`, `home.ts` and `pallet.ts`.
-- `--full` makes the window as tall as the page, which stretches the pallet. Judge it from a normal capture.
+- From 64rem the root font size is 87.5%, set in `interaction.css` for every page except the CV.

@@ -60,9 +60,10 @@ dependencies. Everything that moves uses the spring in `spring.ts`.
 | file | what it does | loads |
 | --- | --- | --- |
 | `feel.ts`, `rail.ts`, `glide.ts`, `brackets.ts` | keys, page changes, contents rail, scrolling, the detection box | every page |
-| `home.ts`, `pallet.ts` | the chapters, and the pallet that is unstacked as you scroll | home page |
+| `home.ts`, `pallet.ts` | the chapters and the pallet | home page |
+| `inspection.ts`, `matching.ts`, `fusion.ts`, `labels.ts`, `sketch.ts` | the drawings, and the canvas they share | near their chapter |
 | `sound.ts` | the sound switch; `ON_BY_DEFAULT` sets the first-visit choice | every page |
 | `cues.ts`, `synth.ts` | the interface sounds | once sound is on |
 | `shift.ts`, `music.ts` | what holding → starts, and its music | on a hold |
 | `robot.ts` | robot view | on a hold, or while it is on |
-| `secrets.ts`, `raft.ts` | the dotted blue words | when one is clicked |
+| `secrets.ts`, `raft.ts` | the dotted blue words, and the three laptops | when clicked, or near the laptops |

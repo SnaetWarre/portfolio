@@ -5,11 +5,11 @@ Every page responds to keys, sound and page changes in one style. The home page 
 ## Sub-features
 
 - `sound` is off for new visitors. The button in the top line turns it on and becomes `mute`. The choice is kept in `localStorage` under `portfolio-sound`. No AudioContext exists until then.
-- `keys-home`: ↑ and ↓ glide between chapters, unless the text runs off the screen; then they scroll. ← and → put a sack back or pick the next one.
+- `keys-home`: ↑ and ↓ glide between chapters, unless the chapter runs off the screen; then they scroll first. → works the drawing in view. On the pallet ← puts a sack back.
 - `keys-reading`: ← and → walk the sections of posts. ↑ and ↓ keep scrolling. From 72rem a contents rail marks the section you're in.
 - `hold`: hold → on the home page, or press and hold the pallet. Phases by status text: Warming up, Up to speed, Changing the pallet, Flat out, Restacking, Robot view on. It reaches the end after 43 seconds. Letting go before Restacking stops it; after that it finishes alone. Blur, a hidden tab, Escape and leaving the page stop it at once. Mute silences it and the picture goes on.
 - `robot-view` colours the pallet by height, scans each new page and boxes what you point at. It lasts for the session. `leave robot view` or clicking `robots` again turns it off.
-- `secrets`: blue dotted words, `[data-secret]`. Five count, all on the home page: robots (robot view), same answers (nudges the page), Space (lap timer), a laptop plug, and 20% of the labels. Each adds a blue sack beside the pallet, kept in `sessionStorage` under `portfolio-found`, and the line under the pallet counts them. The posts have four more words that work the same way; the `--verdict` one does not count.
+- `secrets`: blue dotted words, `[data-secret]`. Five count, all on the home page: robots (robot view), same answers (nudges the page), Space (lap timer), a laptop plug, and 20% of the labels. Each adds a blue sack beside the pallet, kept in `sessionStorage` under `portfolio-found`, and the note in the corner counts them. The posts have four more words that work the same way; the `--verdict` one does not count.
 - `hold-button`: `Hold to speed up` in the captic chapter does what holding → does.
 
 ## How to get to it (user POV)
@@ -19,7 +19,7 @@ Every page responds to keys, sound and page changes in one style. The home page 
 ## Driving it with interact.mjs
 
 - **Everything.** Run `$S/interact.mjs $B /tmp/verify-portfolio/evidence/interact`. Every line reads `ok`. Look at the `full-hold-*` PNGs in order.
-- **One part.** Add `--only full-hold`, or any of `keys`, `old-links`, `early-release`, `blur-and-mute`, `reduced-motion`, `navigation`, `mouse`, `no-script`, `touch`, `secrets`, `hold-button`, `post-secrets`.
+- **One part.** Add `--only full-hold`, or any of `keys`, `old-links`, `early-release`, `blur-and-mute`, `reduced-motion`, `navigation`, `mouse`, `no-script`, `touch`, `secrets`, `drawings`, `hold-button`, `post-secrets`.
 
 ## Gotchas
 

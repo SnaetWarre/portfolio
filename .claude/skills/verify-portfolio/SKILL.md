@@ -45,7 +45,7 @@ $S/check.mjs http://127.0.0.1:4399/portfolio/ /tmp/verify-portfolio/evidence/$(d
 Useful flags:
 
 - `--pages "",blog/ecc-on-the-gpu.html,cv.html` checks only these paths. `""` is the home page.
-- `--widths 1920,1280,900,390` sets the window widths. The home page puts the pallet beside the text from 1024 px (64rem), so 1280 and 900 cover both sides of it.
+- `--widths 1920,1280,900,390` sets the window widths. The home page puts the drawings beside the text from 1024 px (64rem), so 1280 and 900 cover both sides of it.
 - `--schemes light,dark` covers both themes.
 - `--full` captures the whole page instead of the first screen. Use it to look at sections further down.
 - `--eval "<js>"` runs an expression after load. Use it to click as a user would, for example `document.querySelector('[data-theme-toggle]').click()`. The return value is printed as `eval-result`. If the click navigates, the checks and screenshot run on the new page and the output shows `now at <url>`.
