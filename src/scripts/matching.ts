@@ -25,11 +25,9 @@ export function start(canvas: HTMLCanvasElement, root: HTMLElement): Demo {
   const tell = root.querySelector<HTMLElement>("[data-say]")!;
   let count = 0, frames: number[][][] = [], source = [2, 7], query: number[] = [], sharp: number[] = [];
   let scores: (number | undefined)[][] = [], plan: [number, number][] = [], checked = 0, best: [number, number] | undefined, coarse = 0;
-  // Seconds since it was found, the box that hops from frame to frame, and the
-  // grey line that comes after it.
-  let clock = 0, since = 0, next: [number, number][] = [];
-  const probe = [at(0), at(0)], trail = [at(0), at(0)];
-  let grown: { x: number; v: number }[][] = [];
+  // Seconds since it was found, and the box that hops from frame to frame.
+  let clock = 0, since = 0;
+  const probe = [at(0), at(0)];
 
   const score = (a: number[], b: number[]) => {
     let gap = 0, n = 0;
@@ -56,7 +54,6 @@ export function start(canvas: HTMLCanvasElement, root: HTMLElement): Demo {
     const paint = ghost.getContext("2d")!;
     paint.fillStyle = pen.accent;
     stamp(paint, sharp, 0, 0, 256);
-    grown = frames.map((row) => row.map(() => at(0)));
     scores = frames.map((row) => row.map(() => undefined));
     plan = frames.flatMap((row, v) => row.flatMap((_, f): [number, number][] => (f % 3 === 1 ? [[v, f]] : [])));
     coarse = plan.length;
@@ -73,16 +70,14 @@ export function start(canvas: HTMLCanvasElement, root: HTMLElement): Demo {
         for (const near of [f - 1, f + 1]) if (frames[v][near]) plan.push([v, near]);
       } else {
         best = top();
-        const [bv, bf] = best;
-        next = plan.filter(([v, f]) => v !== bv || f !== bf).sort((a, b) => scores[b[0]][b[1]]! - scores[a[0]][a[1]]!).slice(0, 2);
-        tell.textContent = `Found it: video ${best[0] + 1}, frame ${best[1] + 1}. ${plan.length} of ${VIDEOS * count} frames checked.`;
+        tell.textContent = `Found it: video ${best[0] + 1}, frame ${best[1] + 1}. It only had to look at ${plan.length} of the ${VIDEOS * count} frames.`;
         if (asked) void play("latch", 1);
         return;
       }
     }
     const [v, f] = plan[checked++];
     scores[v][f] = score(query, frames[v][f]);
-    tell.textContent = checked <= coarse ? "Coarse pass: every third frame of every video." : "Fine pass: around the best one.";
+    tell.textContent = checked <= coarse ? "Which video is this frame from? The % is how alike two frames are." : "Close. Now the frames next to the best one.";
   };
   let asked = false;
   const ghost = document.createElement("canvas");
@@ -116,20 +111,17 @@ export function start(canvas: HTMLCanvasElement, root: HTMLElement): Demo {
     }));
     version = pen.version;
   };
-  /** From the measurement, along the gap under a row, up to one of its frames. */
-  const route = ([v, f]: [number, number], rank: number, tall: number, from: number): [number, number][] => {
-    const [x, y] = place(v, f), rail = y + tall + 15 + rank * 4, turn = big + 46 - rank * 7, end = x + unit / 2 + rank * 5;
-    return [[big + 6, from + rank * 6], [turn, from + rank * 6], [turn, rail], [end, rail], [end, y + tall + 11]];
+  /** From the measured frame, along the gap under a row, up to the frame at x, y. */
+  const route = (x: number, y: number, tall: number, from: number): [number, number][] => {
+    const rail = y + tall + 28, turn = big + 46, end = x + unit / 2;
+    return [[big + 6, from], [turn, from], [turn, rail], [end, rail], [end, y + tall + 21]];
   };
-  const trace = (ctx: CanvasRenderingContext2D, path: [number, number][], part: number) => {
-    const long = length(path);
-    ctx.setLineDash([long * part, long * 2]);
+  const trace = (ctx: CanvasRenderingContext2D, path: [number, number][]) => {
     ctx.beginPath();
     ctx.moveTo(...path[0]);
     for (let i = 1; i < path.length - 1; i++) ctx.arcTo(...path[i], ...path[i + 1], i === 3 ? 3 : 8);
     ctx.lineTo(...path[path.length - 1]);
     ctx.stroke();
-    ctx.setLineDash([]);
   };
   const length = (path: [number, number][]) => path.slice(1).reduce((sum, [x, y], i) => sum + Math.abs(x - path[i][0]) + Math.abs(y - path[i][1]), 0);
   /** The point a part of the way along. */
@@ -160,7 +152,7 @@ export function start(canvas: HTMLCanvasElement, root: HTMLElement): Demo {
     const now = playing ? (found + (since - 1.4) * count * 0.42) % count : found;
     const away = Math.min(Math.abs(now - found), count - Math.abs(now - found));
     ctx.fillStyle = muted;
-    ctx.fillText(playing ? `video ${best![0] + 1}` : "measurement", 0, qy - 9);
+    ctx.fillText(playing ? `playing video ${best![0] + 1}` : "the measured frame", 0, qy - 9);
     ctx.fillStyle = ink;
     stamp(ctx, playing ? picture(best![0], phaseOf(now), 0.2) : sharp, 8, qy + 6, big - 16);
     // The two callipers someone placed by hand, on that one frame.
@@ -197,23 +189,23 @@ export function start(canvas: HTMLCanvasElement, root: HTMLElement): Demo {
       ctx.strokeRect(x + 0.5, y - 3.5, unit * count - 1, tall + 6);
       scores[v].forEach((s, f) => {
         if (s === undefined) return;
-        const [fx, fy] = place(v, f), won = best?.[0] === v && best[1] === f, bar = grown[v][f];
-        if (pen.still) bar.x = s;
-        else advance(bar, s, dt, 0.6);
+        const [fx, fy] = place(v, f), won = best?.[0] === v && best[1] === f;
         ctx.fillStyle = won ? accent : ink;
         ctx.globalAlpha = won ? 1 : 0.7 * dim;
         // Under each frame it looked at: how alike they are.
-        ctx.fillRect(fx + 3, fy + tall + 6, Math.max(2, (unit - 6) * bar.x), 3);
+        ctx.textAlign = "center";
+        ctx.fillText(`${Math.round(s * 100)}%`, fx + unit / 2, fy + tall + 16);
+        ctx.textAlign = "start";
       });
       ctx.globalAlpha = 1;
     }
 
     // The box hops to the frame being compared, with a copy of the measurement in it.
     const [v, f] = best ?? plan[Math.max(0, checked - 1)], goal = place(v, f);
-    [probe, trail].forEach((point, slow) => point.forEach((s, i) => {
+    probe.forEach((s, i) => {
       if (pen.still || !s.x) s.x = goal[i];
-      else advance(s, goal[i], dt, slow ? 1.5 : checked <= coarse ? 0.2 : 0.42);
-    }));
+      else advance(s, goal[i], dt, checked <= coarse ? 0.2 : 0.42);
+    });
     const [x, y] = probe.map((s) => s.x), fade = best ? 1 - smooth(0.1, 0.7, since) : 1;
     ctx.globalAlpha = 0.8 * fade;
     ctx.drawImage(ghost, 0, 0, 256, 256, x + 3, y, unit - 6, unit - 6);
@@ -228,33 +220,11 @@ export function start(canvas: HTMLCanvasElement, root: HTMLElement): Demo {
     }
     if (small) return true;
 
-    // While it searches: a quick blue line, and a grey one that takes its time.
-    if (fade > 0) for (const [point, colour, width] of [[trail, muted, 1], [probe, accent, 1.5]] as const) {
-      const ax = big + 6, bx = point[0].x - 3, by = point[1].x + tall / 2, bend = (bx - ax) / 2;
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = width;
-      ctx.globalAlpha = 0.75 * fade;
-      ctx.beginPath();
-      ctx.moveTo(ax, from);
-      ctx.bezierCurveTo(ax + bend, from, bx - bend, by, bx, by);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    if (!best) return true;
-    // Then the way back to where it came from, with the two next best in grey.
-    next.forEach((one, i) => {
-      ctx.strokeStyle = muted;
-      ctx.lineWidth = 1;
-      ctx.globalAlpha = 0.6;
-      trace(ctx, route(one, i + 1, tall, from), smooth(0.5, 2.6 + i * 0.5, since));
-    });
-    ctx.globalAlpha = 1;
+    // One line, from the measured frame to the one it is compared with.
+    const path = route(x, y, tall, from);
     ctx.strokeStyle = ctx.fillStyle = accent;
-    ctx.lineWidth = 1.5;
-    const path = route(best, 0, tall, from), drawn = smooth(0.15, 1.5, since);
-    trace(ctx, path, drawn);
-    const [tx, ty] = along(path, drawn);
-    ctx.fillRect(tx - 3, ty - 3, 6, 6);
+    ctx.lineWidth = best ? 1.5 : 1;
+    trace(ctx, path);
     if (playing) for (const shift of [0, 0.5]) {
       const [dx, dy] = along(path, (since * 0.28 + shift) % 1);
       ctx.fillRect(dx - 2, dy - 2, 4, 4);

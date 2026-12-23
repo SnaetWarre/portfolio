@@ -140,12 +140,6 @@ export const portfolioStyles = stylex.create({
     textWrap: "balance",
   },
 
-  rollingLabel: {
-    display: "inline-block",
-    // An inline block does not pick up its parent's underline by itself.
-    textDecoration: "inherit",
-    textUnderlineOffset: "inherit",
-  },
   // Sound and theme. The words never change, so nothing beside them moves.
   control: {
     color: { default: colorTokens.mutedForeground, ":hover": colorTokens.foreground },
@@ -153,10 +147,6 @@ export const portfolioStyles = stylex.create({
   },
   controls: {
     columnGap: "1.25rem",
-  },
-  // Room for the longest label. The font is monospaced.
-  copyLabel: {
-    minWidth: "10ch",
   },
 
   footnote: {

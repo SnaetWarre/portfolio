@@ -5,52 +5,23 @@ import { colorTokens, layoutTokens } from "./tokens.stylex";
 const wide = "@media (min-width: 64rem)";
 
 export const homeStyles = stylex.create({
+  // Only the sound and theme buttons. On a wide screen the drawings run past them.
   header: {
     position: "sticky",
     insetBlockStart: 0,
     zIndex: 3,
-    display: "grid",
-    gridTemplateColumns: {
-      default: "minmax(0, 1fr) auto",
-      // The columns of the chapters below, so the menu starts where the drawings do.
-      [wide]: "17rem minmax(0, 1fr) auto",
-    },
-    alignItems: "baseline",
-    gap: { default: "1rem", [wide]: "clamp(2.5rem, 5vw, 6rem)" },
+    display: "flex",
+    justifyContent: "flex-end",
     padding: `1rem ${layoutTokens.pageInset}`,
-    borderWidth: "0 0 1px",
-    borderStyle: "solid",
-    borderColor: colorTokens.border,
-    backgroundColor: colorTokens.background,
-  },
-  name: {
-    justifySelf: "start",
-    color: colorTokens.foreground,
-    textDecorationLine: "none",
+    backgroundColor: { default: colorTokens.background, [wide]: "transparent" },
+    pointerEvents: "none",
   },
   controls: {
     display: "flex",
     gap: "1.25rem",
-  },
-  // For screen readers and search engines; the name is already in the header.
-  unseen: {
-    position: "absolute",
-    width: 1,
-    height: 1,
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-  },
-  menu: {
-    position: "relative",
-    display: { default: "none", [wide]: "flex" },
-    gap: "clamp(0.75rem, 3.2vw - 1.4rem, 1.75rem)",
-  },
-  menuLink: {
-    color: { default: colorTokens.mutedForeground, ":hover": colorTokens.foreground, ":is([aria-current])": colorTokens.foreground },
-    textDecorationLine: "none",
-    outline: { default: null, ":focus-visible": `2px solid ${colorTokens.foreground}` },
-    outlineOffset: "4px",
+    backgroundColor: colorTokens.background,
+    boxShadow: `0 0 0 0.5rem ${colorTokens.background}`,
+    pointerEvents: "auto",
   },
 
   main: {
@@ -62,11 +33,12 @@ export const homeStyles = stylex.create({
   opening: {
     paddingBlock: { default: "2.5rem 1rem", [wide]: "clamp(2.5rem, 7svh, 5rem) 1rem" },
   },
-  lead: {
+  intro: {
+    maxWidth: "42rem",
     margin: 0,
-    fontSize: "1.25rem",
-    lineHeight: 1.3,
-    letterSpacing: "-0.02em",
+    fontSize: "1.125rem",
+    lineHeight: 1.7,
+    letterSpacing: "-0.01em",
   },
   chapter: {
     display: "grid",

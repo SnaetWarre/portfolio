@@ -83,7 +83,7 @@ const point = (event: Event) => {
   const el = event.target.closest("a[href], button, [data-secret]");
   clearTimeout(forget);
   // The menu and the contents list have a box of their own.
-  if (el && !el.closest("[data-menu], .rail")) marker?.to(el);
+  if (el && !el.closest(".rail")) marker?.to(el);
   else forget = window.setTimeout(() => marker?.to(null), 400);
 };
 document.addEventListener("pointerover", point);

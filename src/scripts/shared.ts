@@ -45,8 +45,6 @@ export interface Home {
   act(by: 1 | -1): boolean;
   /** Something was found: bring in its sack and count it. */
   found(): void;
-  /** Move the box in the menu without going anywhere. */
-  mark(index: number): void;
   /** Put the pallet back to how you left it. */
   resume(): void;
   hold(): void;

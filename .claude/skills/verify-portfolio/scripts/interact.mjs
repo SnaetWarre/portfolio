@@ -126,6 +126,8 @@ async function open(name, path, { width = 1440, height = 900, touch = false, sti
       for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, ...p, button: "left", clickCount: 1 });
     },
     touch: (type, points = []) => cdp("Input.dispatchTouchEvent", { type, touchPoints: points }),
+    /** Scroll a chapter into view. */
+    show: (id) => page.eval((i) => i === "top" ? scrollTo(0, 0) : document.getElementById(i).scrollIntoView({ behavior: "instant" }), id),
     /** Follow a link and wait for the client router. */
     async follow(selector) {
       const before = await page.eval(() => location.pathname);
@@ -138,7 +140,7 @@ async function open(name, path, { width = 1440, height = 900, touch = false, sti
       writeFileSync(`${outDir}/${name}-${label}.png`, Buffer.from(data, "base64"));
     },
     state: () => page.eval(() => ({
-      chapter: document.querySelector("[data-menu] [aria-current]")?.textContent ?? "top",
+      chapter: document.querySelector("[data-current]")?.id,
       status: document.querySelector("[data-status]")?.textContent,
       hint: document.querySelector("[data-hint]")?.textContent,
       live: !!document.querySelector("[data-live]"),
@@ -236,7 +238,7 @@ const scenarios = {
 
   async "old-links"() {
     const page = await open("old-links", "work/apolloon.html");
-    await page.until(() => location.hash === "#apolloon" && document.querySelector("[data-menu] [aria-current]")?.textContent === "apolloon");
+    await page.until(() => location.hash === "#apolloon" && document.querySelector("[data-current]")?.id === "apolloon");
     await sleep(900);
     await page.shot("landed");
     const top = await page.eval(() => document.querySelector("#apolloon h2").getBoundingClientRect().top);
@@ -379,7 +381,7 @@ const scenarios = {
       await page.until(() => location.pathname.endsWith("/portfolio/"));
       await sleep(500);
     }
-    assert.equal(await page.eval(() => document.querySelectorAll(".brackets").length), 1);
+    assert.equal(await page.eval(() => document.querySelectorAll(".brackets, .rail").length), 0, "nothing of the article stays behind");
     await sleep(800);
     const after = await loops();
     assert.ok(after < 1.3, `one loop, not several: ${before} then ${after}`);
@@ -400,16 +402,13 @@ const scenarios = {
 
   async mouse() {
     const page = await open("mouse", "", { dark: true });
-    // The menu glides to a chapter and puts it in the address.
-    await page.click('[data-menu] a[href="#award"]');
+    await page.show("award");
     await sleep(1600);
     assert.equal((await page.state()).chapter, "award");
-    assert.equal(await page.eval(() => location.hash), "#award");
-    await page.shot("menu");
-    await page.click('header a[href="#top"]');
+    await page.show("top");
     await sleep(1800);
     assert.equal((await page.state()).scroll, 0);
-    await page.click('[data-menu] a[href="#captic"]');
+    await page.show("captic");
     await sleep(1000);
     const count = async () => Number((await page.state()).status.match(/Sack (\d+)/)[1]);
     const before = await count();
@@ -430,21 +429,21 @@ const scenarios = {
     await page.cdp("Input.dispatchMouseEvent", { type: "mouseWheel", ...p, deltaX: 0, deltaY: 300 });
     await sleep(400);
     assert.ok((await page.state()).scroll > scroll + 100, "the stage never traps the wheel");
-    await page.click('header a[href="#top"]');
+    await page.show("top");
     await sleep(1800);
     // Copy email says so in place, then puts its label back.
     await page.cdp("Browser.grantPermissions", { permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] }).catch(() => {});
     await page.click("[data-copy-email]");
     await sleep(300);
-    const copied = await page.eval(() => [document.querySelector("[data-copy-email]").textContent, document.querySelector("#copy-notification").textContent]);
-    assert.deepEqual(copied, ["Copied", "Copied warresnaet@icloud.com"]);
+    const copied = await page.eval(() => [document.querySelector("[data-copy-email]").matches("[data-copied]"), document.querySelector("#copy-notification").textContent]);
+    assert.deepEqual(copied, [true, "Copied warresnaet@icloud.com"]);
     await page.click("[data-theme-toggle]");
     await sleep(1200);
     assert.equal(await page.eval(() => document.documentElement.dataset.theme), "light");
     await sleep(3000);
-    assert.equal(await page.eval(() => document.querySelector("[data-copy-email]").textContent), "Copy email");
+    assert.equal(await page.eval(() => document.querySelector("[data-copied]")), null);
     // Back from an article, the page is where you left it.
-    await page.click('[data-menu] a[href="#apolloon"]');
+    await page.show("apolloon");
     await page.until(() => document.querySelector(".cluster-row button"));
     await sleep(1800);
     await page.follow('#apolloon a[href$="proving-raft-in-bend.html"]');
@@ -465,7 +464,7 @@ const scenarios = {
           return [el.matches("nav") ? "nav" : el.textContent.trim(), ...[box.x, box.y, box.width].map((n) => Math.round(n * 10) / 10)];
         }), scope);
       const before = await boxes();
-      const label = () => page.eval((s) => document.querySelector(s).textContent + document.querySelector(s).ariaPressed, trigger);
+      const label = () => page.eval((s) => document.querySelector(s).textContent + document.querySelector(s).ariaPressed + document.querySelector(s).matches("[data-copied]"), trigger);
       const was = await label();
       await page.click(trigger);
       await sleep(wait);
@@ -480,12 +479,6 @@ const scenarios = {
       await page.cdp("Browser.grantPermissions", { permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] }).catch(() => {});
       for (const trigger of ["[data-sound-toggle]", "[data-theme-toggle]", "[data-sound-toggle]", "[data-theme-toggle]"]) await check(page, `home ${width}`, "header", trigger, 1200);
       await check(page, `home ${width}`, "#top", "[data-copy-email]");
-      if (width >= 1024) {
-        const off = await page.eval(() => {
-          return Math.abs(document.querySelector("[data-menu]").getBoundingClientRect().x - document.querySelector("#top [data-secret]").closest("p").getBoundingClientRect().x);
-        });
-        if (off >= 1) moved.push(`home ${width}: the menu is ${off} px off the column below it`);
-      }
       await page.shot(`home-${width}`);
     };
     const post = async (width) => {
@@ -560,7 +553,7 @@ const scenarios = {
     const page = await open("secrets", "");
     const noted = (text) => page.until((t) => document.querySelector(".find-note")?.textContent.includes(t), 6000, text);
     const go = async (id) => {
-      await page.click(`[data-menu] a[href="#${id}"]`);
+      await page.show(id);
       await sleep(1700);
     };
     await page.click("[data-secret=robot]");
@@ -598,7 +591,7 @@ const scenarios = {
     const page = await open("drawings", "");
     const say = (id) => page.eval((i) => document.querySelector(`#${i} [data-say]`).textContent, id);
     const go = async (id) => {
-      await page.click(`[data-menu] a[href="#${id}"]`);
+      await page.show(id);
       await sleep(1700);
     };
     await go("inspection");
@@ -654,7 +647,7 @@ const scenarios = {
 
   async "hold-button"() {
     const page = await open("hold-button", "");
-    await page.click('[data-menu] a[href="#captic"]');
+    await page.show("captic");
     await sleep(1500);
     await page.shot("captic");
     const p = await page.centre("[data-hold]");

@@ -96,7 +96,6 @@ export function startShift(home: Home, main: HTMLElement, ended: () => void) {
       const { sack } = picks[picked];
       cell.select(sack);
       cell.bump(picked < sacks ? 0.35 : 0.8, picked < sacks ? 0.4 : 1.2);
-      home.mark(sack);
       if (picked >= slow) wave(sack, picked < sacks ? 0.05 : 0.13);
       if (beat >= 32) notice();
       picked++;

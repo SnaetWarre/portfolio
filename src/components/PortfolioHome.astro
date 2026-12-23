@@ -2,6 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Bars from "./Bars.astro";
 import Chapter from "./Chapter.astro";
+import Contact from "./Contact.astro";
 import * as stylex from "@stylexjs/stylex";
 import "../styles/interaction.css";
 import { basePath, showCv } from "../lib/paths";
@@ -16,7 +17,6 @@ interface Props { experimental?: boolean; }
 const { experimental = false } = Astro.props;
 
 const base = basePath;
-const menu = ["captic", "inspection", "medical", "award", "apolloon", "plants", "contact"];
 
 const speed = [
   { name: "Before, with OpenCV", value: "1,182 s", share: 1 },
@@ -66,10 +66,6 @@ const structuredData = [
   <a {...stylex.attrs(portfolioStyles.link, portfolioStyles.skipLink)} href="#main">Skip to content</a>
 
   <header {...stylex.attrs(home.header)} data-topline>
-    <a {...stylex.attrs(home.menuLink, home.name)} href="#top" data-go>warre snaet</a>
-    <nav {...stylex.attrs(home.menu)} aria-label="Chapters" data-menu>
-      {menu.map((id) => <a {...stylex.attrs(home.menuLink)} href={`#${id}`} data-go>{id}</a>)}
-    </nav>
     <div {...stylex.attrs(home.controls)}>
       <SoundControl />
       <ThemeControl />
@@ -77,22 +73,16 @@ const structuredData = [
   </header>
 
   <main {...stylex.attrs(home.main)} id="main" tabindex="-1">
-    <section {...stylex.attrs(home.chapter, home.opening)} id="top" data-chapter>
+    <section {...stylex.attrs(home.opening)} id="top" data-chapter>
       <div>
-        <h1 {...heading} tabindex="-1"><span {...stylex.attrs(home.unseen)}>Warre Snaet, </span>Physical AI engineer</h1>
-        <p {...stylex.attrs(home.where)} style="margin-top:0.25rem">Mechelen, Belgium</p>
-      </div>
-      <div>
-        <p {...stylex.attrs(home.lead)}>I build AI vision for factory <button type="button" data-secret="robot">robots</button>.</p>
-        <p {...p} style="margin-top:0.25rem">I graduated in AI Engineering at Howest, with distinction.</p>
-        <div {...row}>
-          <a {...link} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a>
-          <button {...button} type="button" data-copy-email><span {...stylex.attrs(portfolioStyles.rollingLabel, portfolioStyles.copyLabel)}>Copy email</span></button>
-          {showCv && <a {...button} href={`${base}cv.html`}>Read my CV</a>}
-          {showCv && <a {...button} href={`${base}CV_Warre_Snaet_ATS.pdf`}>ATS CV (PDF)</a>}
-          <a {...link} href={profileLinks.gitHub}>GitHub</a>
-          <a {...link} href={profileLinks.linkedIn}>LinkedIn</a>
-        </div>
+        <h1 {...stylex.attrs(home.heading, home.intro)} tabindex="-1">Warre Snaet</h1>
+        <p {...stylex.attrs(home.intro)}>I build AI vision for factory <button type="button" data-secret="robot">robots</button>. I'm a physical AI engineer in Mechelen, Belgium, and I graduated in AI Engineering at Howest, with distinction. <Contact /></p>
+        {showCv && (
+          <div {...row}>
+            <a {...button} href={`${base}cv.html`}>Read my CV</a>
+            <a {...button} href={`${base}CV_Warre_Snaet_ATS.pdf`}>ATS CV (PDF)</a>
+          </div>
+        )}
       </div>
     </section>
 
@@ -144,13 +134,13 @@ const structuredData = [
         <p {...p}><a {...link} href={`${base}blog/ecc-on-the-gpu.html`}>How I did it</a></p>
       </Fragment>
       <div data-sketch="matching" data-needs-script>
-        <p {...say} data-say>Coarse pass: every third frame of every video.</p>
+        <p {...say} data-say>Which video is this frame from? The % is how alike two frames are.</p>
         <canvas {...stylex.attrs(home.canvas, home.matching)} role="img" aria-label="A measured ultrasound frame on the left and four videos on the right. The search compares frames until it finds the one that was measured."></canvas>
         <div {...row}>
           <button {...button} type="button" data-act data-quiet>Measure another frame</button>
         </div>
       </div>
-      <p {...stylex.attrs(home.race)}>Time to search for all 39 images, both on the same clock. The shorter bar wins.</p>
+      <p {...stylex.attrs(home.race)}>How long that search takes for 39 images, before and after my changes. Shorter is faster.</p>
       <Bars rows={speed} />
       <div {...row} data-needs-motion>
         <button {...button} type="button" data-race data-quiet>Race them</button>
@@ -206,12 +196,7 @@ const structuredData = [
 
     <Chapter id="contact" where="Mechelen, Belgium">
       <h2 {...heading} slot="about" id="contact-title" tabindex="-1">Say hello</h2>
-      <div {...row} style="margin-top:0">
-        <a {...link} href="mailto:warresnaet@icloud.com">warresnaet@icloud.com</a>
-        <button {...button} type="button" data-copy-email><span {...stylex.attrs(portfolioStyles.rollingLabel, portfolioStyles.copyLabel)}>Copy email</span></button>
-        <a {...link} href={profileLinks.gitHub}>GitHub</a>
-        <a {...link} href={profileLinks.linkedIn}>LinkedIn</a>
-      </div>
+      <p {...p} style="margin-top:0"><Contact /></p>
     </Chapter>
   </main>
 
@@ -220,7 +205,7 @@ const structuredData = [
   <script>
     import "../scripts/home";
     import { play } from "../scripts/sound";
-    import { relabel, settle } from "../scripts/spring";
+    import { settle } from "../scripts/spring";
 
     const portfolioEmailAddress = "warresnaet@icloud.com";
     let copyNotificationDismissalTimer: number | undefined;
@@ -241,8 +226,7 @@ const structuredData = [
       if (!button) return;
       const emailWasCopied = await copyPortfolioEmailAddress();
       void play(emailWasCopied ? "copied" : "grip");
-      const label = button.querySelector("span")!;
-      if (emailWasCopied) relabel(label, "Copied");
+      button.toggleAttribute("data-copied", emailWasCopied);
 
       const copyNotification = document.querySelector<HTMLDivElement>("#copy-notification");
       if (!copyNotification) return;
@@ -259,7 +243,7 @@ const structuredData = [
       if (emailWasCopied) {
         copyNotificationDismissalTimer = window.setTimeout(() => {
           copyNotification.hidden = true;
-          relabel(label, "Copy email");
+          button.removeAttribute("data-copied");
         }, 4000);
       }
     });

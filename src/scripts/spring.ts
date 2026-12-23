@@ -24,10 +24,3 @@ export function settle(el: Element | null, from: Keyframe, ms = 260): void {
   const easing = getComputedStyle(document.documentElement).getPropertyValue("--settle").trim() || "ease-out";
   el.animate([from, {}], { duration: ms, easing });
 }
-
-/** Change a short label with a small upward roll. */
-export function relabel(el: HTMLElement, text: string): void {
-  if (el.textContent === text) return;
-  el.textContent = text;
-  settle(el, { transform: "translateY(60%)", opacity: 0 }, 220);
-}

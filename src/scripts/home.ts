@@ -1,6 +1,5 @@
 // The home page: one long scroll. Every chapter has something that works, loaded
 // when you get close to it.
-import { brackets } from "./brackets";
 import { glideTo, gliding, scrollGoal } from "./glide";
 import { startScene } from "./pallet";
 import { robotView, shared, type Home } from "./shared";
@@ -17,12 +16,10 @@ const demos: Record<string, () => Promise<{ start(canvas: HTMLCanvasElement, roo
 
 function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void } {
   const chapters = [...main.querySelectorAll<HTMLElement>("[data-chapter]")];
-  const menu = document.querySelector<HTMLElement>("[data-menu]")!;
-  const links = [...menu.querySelectorAll("a")];
   const life = new AbortController();
   const { signal } = life;
   const touch = matchMedia("(pointer: coarse)").matches, still = reducedMotion();
-  let chapter = 0, sack = 0;
+  let chapter = -1, sack = 0;
 
   // The show that a hold starts. Its code, music included, loads on demand.
   type Show = { release(): boolean; stop(): void };
@@ -34,7 +31,6 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
     hold: () => home.hold(),
     release: () => home.release(),
   });
-  const box = brackets(menu);
 
   const caption = () => {
     if (show || fading) return;
@@ -147,11 +143,7 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
   const enter = (index: number) => {
     if (index === chapter) return;
     chapter = index;
-    if (!show && !fading) box.to(links[index - 1] ?? null);
-    links.forEach((link, i) => {
-      if (i === index - 1) link.setAttribute("aria-current", "true");
-      else link.removeAttribute("aria-current");
-    });
+    chapters.forEach((one, i) => one.toggleAttribute("data-current", i === index));
   };
   let chosen = 0;
   const follow = () => {
@@ -159,7 +151,7 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
     const now = chapters.findLastIndex((one) => one.getBoundingClientRect().top < innerHeight * 0.45);
     const ended = end > 0 && scrollY >= end - 2;
     if (!ended && !gliding()) chosen = 0;
-    // The last chapters are short, so at the end of the page believe the menu.
+    // The last chapters are short, so at the end of the page believe the arrows.
     enter(ended ? chosen || chapters.length - 1 : scrollY < 60 ? 0 : Math.max(0, now));
   };
 
@@ -195,11 +187,9 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
       return running.has(id) || id === "apolloon";
     },
     found: () => cell.reward(),
-    mark: (index) => box.to(links[index % links.length]),
     resume() {
       if (show || fading) return;
       cell.select(sack);
-      box.to(links[chapter - 1] ?? null);
       caption();
     },
     hold() {
@@ -249,7 +239,6 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
     stop() {
       home.halt();
       life.abort();
-      box.remove();
       cell.stop();
     },
   };
@@ -259,12 +248,6 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
     if (event.target.closest("[data-pick]")) return void pick(1);
     if (event.target.closest("[data-race]")) return race();
     if (event.target.closest(".cluster-row button") && event.isTrusted) void import("./secrets").then(({ tell }) => tell("Two of three is enough to keep counting.", "raft"));
-    const link = event.target.closest<HTMLAnchorElement>("a[data-go]");
-    if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
-    event.preventDefault();
-    const index = chapters.findIndex((c) => `#${c.id}` === link.hash);
-    go(index);
-    history.replaceState(history.state, "", index ? link.hash : location.pathname);
   }, { signal, capture: true });
   // The hold as a button, for a mouse, a finger, or Space and Enter.
   const holdButton = main.querySelector<HTMLElement>("[data-hold]")!;
@@ -285,10 +268,7 @@ function startHome(main: HTMLElement, scene: HTMLElement): Home & { stop(): void
   holdButton.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
 
   addEventListener("scroll", follow, { passive: true, signal });
-  const layout = new ResizeObserver(() => {
-    box.refresh();
-    follow();
-  });
+  const layout = new ResizeObserver(follow);
   layout.observe(main);
   signal.addEventListener("abort", () => layout.disconnect());
 

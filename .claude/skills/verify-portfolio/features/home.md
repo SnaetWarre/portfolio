@@ -4,23 +4,23 @@ The home page is one long scroll: a short intro with the email address, then cap
 
 ## Sub-features
 
-- `home-menu` glides to a chapter and puts it in the address. Corner brackets follow along. Hidden below 64rem.
+- `home-intro`: one paragraph with the email address, GitHub and LinkedIn in it. The top line holds only `sound` and `theme`. There is no menu; ↑ and ↓ step through the chapters, and the one on screen has `data-current`.
 - `home-reveal`: a chapter fades and rises into place the first time you reach it.
 - `home-pick`: the pallet of 20 sacks. The robot takes one every four seconds until the visitor picks, drags or holds. →, a tap, or `Pick the next one` lifts the next sack.
 - `home-inspection`: click a sack before the camera to open its seam or take off its label; the pusher takes it off the belt.
-- `home-matching`: the search for a measured frame. A box hops over four videos with a blue line and a slower grey one behind it. Then the measurement plays the video it came from. Click any frame, or `Measure another frame`.
+- `home-matching`: the search for a measured frame. A blue box and line go from frame to frame over four videos, and each frame gets a percentage: how alike the two are. Then the measurement plays the video it came from. Click any frame, or `Measure another frame`.
 - `home-race` runs the two search times on one clock, 1,182 seconds in six. The seconds count along. It runs once, silently, when its bars come into view.
 - `home-fusion`: the two-view model from the award paper. Click a view, or `Leave one out`.
 - `home-laptops` is the three-laptop cluster.
 - `home-labels`: `Label the rest` fills in the grid and grows the accuracy bar.
-- `home-copy` copies the email address, changes the button to Copied for four seconds and shows a status message.
+- `home-copy` copies the email address, turns the copy icon into a tick for four seconds and shows a status message.
 - `home-old-links`: `work/medical-imaging.html` and `work/apolloon.html` redirect to `#medical` and `#apolloon`.
 - `home-hold`: see [Interactions](./interactions.md).
 
 ## How to get to it (user POV)
 
 - Open `/portfolio/`.
-- Click `warre snaet` or `Back to the home page` on any post.
+- On any post, click `warre snaet` or `Back to the home page` on any post.
 
 ## Driving it with check.mjs
 
