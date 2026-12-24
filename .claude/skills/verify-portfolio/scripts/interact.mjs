@@ -519,6 +519,29 @@ const scenarios = {
     assert.deepEqual(await look(), ["rgb(255, 255, 255)", "false", "false", ""], "and both choices are kept");
   },
 
+  async "silent-note"() {
+    // Off and on again on an iPhone explains silent mode. Nobody else sees it.
+    const note = (page) => page.eval(() => { const el = document.querySelector("[data-silent-note]"); return el.hidden ? "" : el.textContent; });
+    const visit = async (path, iphone) => {
+      const page = await open("silent-note", path, { width: 390, height: 844, touch: iphone, fresh: true });
+      if (iphone) {
+        await page.cdp("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1" });
+        await page.cdp("Page.reload");
+        await sleep(1000);
+      }
+      await page.click("[data-sound-toggle]");
+      assert.equal(await note(page), "", "one press says nothing");
+      await page.click("[data-sound-toggle]");
+      await sleep(400);
+      if (!iphone) return assert.equal(await note(page), "", "not on a computer");
+      assert.match(await note(page), /silent mode/);
+      await page.shot(path ? "post" : "home");
+      await sleep(6200);
+      assert.equal(await note(page), "", "it goes away by itself");
+    };
+    await Promise.all([visit("", true), visit("blog/raft-24-hour-race.html", true), visit("", false)]);
+  },
+
   async "no-script"() {
     const page = await open("no-script", "404.html");
     await page.cdp("Emulation.setScriptExecutionDisabled", { value: true });

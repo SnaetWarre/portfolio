@@ -4,6 +4,7 @@ import { portfolioStyles } from "../styles/portfolioStyles";
 ---
 
 <button {...stylex.attrs(portfolioStyles.textButton, portfolioStyles.control)} type="button" data-sound-toggle data-needs-script aria-pressed="true"><span class="level" aria-hidden="true"><i></i><i></i><i></i></span>sound</button>
+<div {...stylex.attrs(portfolioStyles.copyNotification)} data-silent-note role="status" hidden></div>
 
 <script>
   import "../scripts/feel";

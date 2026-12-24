@@ -13,6 +13,23 @@ function showSound(): void {
   soundToggle()?.setAttribute("aria-pressed", String(soundOn()));
 }
 
+// iPhones and iPads mute the site in silent mode, and no page can tell. Someone
+// who turns sound off and on again probably hears nothing. iPads call themselves Macs.
+const canBeSilent = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+let mutedAt = -Infinity, noteTimer = 0;
+function silentNote(): void {
+  const note = document.querySelector<HTMLElement>("[data-silent-note]");
+  if (!note || !canBeSilent) return;
+  clearTimeout(noteTimer);
+  const show = soundOn() && performance.now() - mutedAt < 5000;
+  if (!soundOn()) mutedAt = performance.now();
+  note.hidden = !show;
+  if (!show) return;
+  note.textContent = "Hear nothing? You're probably in silent mode, silly.";
+  settle(note, { opacity: 0, transform: "translateY(10px)" });
+  noteTimer = window.setTimeout(() => { note.hidden = true; }, 6000);
+}
+
 document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
   const hit = event.target.closest<HTMLElement>("button, a[href], [data-secret]");
@@ -21,6 +38,7 @@ document.addEventListener("click", (event) => {
   if (hit.matches("[data-sound-toggle]")) {
     setSound(!soundOn());
     showSound();
+    silentNote();
     void play("copied");
   } else if (hit.dataset.secret) {
     // Someone selecting text isn't looking for a secret.
